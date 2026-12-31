@@ -1,4 +1,4 @@
-namespace pkgsgen
+namespace scout
 
 // Packages outside Blood's repository. Finds repositories with a package.blood on GitHub, clones
 // each one's default branch (shallow) into a cache folder and scans it as text. Nothing from these
@@ -181,7 +181,7 @@ priv fn candidates(root: str) -> Set<str> needs { std.sys.Fs, std.sys.Process, s
         let q = query_escape("filename:package.blood -user:anomalyco")
         let json = try { gh(["api", "search/code?q=$q&per_page=100&page=$page"])? } catch {
             Failed { why } => {
-                std.sys.Stdio.eprintln("pkgsgen: code search stopped at page $page: $why")
+                std.sys.Stdio.eprintln("scout: code search stopped at page $page: $why")
                 break
             }
         }
@@ -192,7 +192,7 @@ priv fn candidates(root: str) -> Set<str> needs { std.sys.Fs, std.sys.Process, s
         for page in 1..11 {
             let json = try { gh(["api", "search/repositories?q=${query_escape(query)}&per_page=100&page=$page"])? } catch {
                 Failed { why } => {
-                    std.sys.Stdio.eprintln("pkgsgen: repository search '$query' stopped: $why")
+                    std.sys.Stdio.eprintln("scout: repository search '$query' stopped: $why")
                     break
                 }
             }
@@ -292,14 +292,14 @@ priv fn repo_facts(names: [str]) -> Vec<RepoFacts> needs { std.sys.Process, std.
                 tags,
             })
         }
-        std.sys.Stdio.eprintln("pkgsgen: facts for $end of ${names.len()} repositories")
+        std.sys.Stdio.eprintln("scout: facts for $end of ${names.len()} repositories")
         at = end
     }
     out
 }
 
 /// The file in a cached clone that records its commit and that commit's date, one per line.
-pub const CLONE_MARK: str = ".pkgsgen-commit"
+pub const CLONE_MARK: str = ".scout-commit"
 
 /// Clones `full` at its default branch into `dir`, unless that commit is already there, and
 /// returns the commit's date. The clone keeps only what the scan and the source browser read,
@@ -331,7 +331,7 @@ priv fn fetch_repo(full: str, oid: str, dir: str) -> str needs { std.sys.Fs, std
         if is_source_file(name) { files += 1 }
     }
     if files > MAX_CLONE_FILES {
-        std.sys.Stdio.eprintln("pkgsgen: skipping $full: $files source files, more than $MAX_CLONE_FILES")
+        std.sys.Stdio.eprintln("scout: skipping $full: $files source files, more than $MAX_CLONE_FILES")
     } else {
         // Check out only the files slim_clone keeps, and make every folder, as it keeps them too.
         let _ = run_cmd("git", ["sparse-checkout", "set", "--no-cone", "*.[bB][lL][oO][oO][dD]", "*.[mM][dD]"], dir)?
@@ -462,7 +462,7 @@ priv struct Found {
 
 /// Writes data/community.json and data/readme/ under `root`; returns the summary line. With
 /// `only`, gathers that one repository and keeps the others, and the date of the last full scan.
-pub fn gen_community(root: str, cache: str, only: str) -> str needs { std.sys.Fs, std.sys.Process, std.sys.Clock, std.sys.Env, std.sys.Stdio } fails { std.sys.IoError, std.Malformed, std.json.Bad, Failed } {
+pub fn gen_community(root: str, cache: str, only: str) -> str needs { std.sys.Fs, std.sys.Process, std.sys.Clock, std.sys.Stdio } fails { std.sys.IoError, std.Malformed, std.json.Bad } {
     let names: Vec<str> = []
     if only != "" {
         names.push(only.clone())
@@ -472,7 +472,7 @@ pub fn gen_community(root: str, cache: str, only: str) -> str needs { std.sys.Fs
         }
     }
     names.sort()
-    std.sys.Stdio.eprintln("pkgsgen: ${names.len()} candidate repositories")
+    std.sys.Stdio.eprintln("scout: ${names.len()} candidate repositories")
     let facts = repo_facts(names)?
     // Every name this run might clone under: the candidates, and the names GitHub gave for them.
     let wanted: Set<str> = Set.new()
@@ -486,7 +486,7 @@ pub fn gen_community(root: str, cache: str, only: str) -> str needs { std.sys.Fs
             for r in std.sys.Fs.list(std.path.join(cache, owner.name))? {
                 let dir = std.path.join(std.path.join(cache, owner.name), r.name)
                 if !(r.kind is .Dir) || tree_bytes(dir)? <= MAX_CLONE_BYTES { continue }
-                std.sys.Stdio.eprintln("pkgsgen: emptying ${owner.name}/${r.name}: more than ${MAX_CLONE_BYTES / 1_000_000} MB of source")
+                std.sys.Stdio.eprintln("scout: emptying ${owner.name}/${r.name}: more than ${MAX_CLONE_BYTES / 1_000_000} MB of source")
                 empty_clone(dir)?
             }
         }
@@ -497,7 +497,7 @@ pub fn gen_community(root: str, cache: str, only: str) -> str needs { std.sys.Fs
     let unaudited: Set<str> = Set.new()
     let blood_path = std.path.join(root, "data/blood.json")
     if std.sys.Fs.exists(blood_path)? {
-        let all: pkglib.Listings = std.json.decode(std.sys.Fs.read_text(blood_path)?)?
+        let all: listing.Listings = std.json.decode(std.sys.Fs.read_text(blood_path)?)?
         for l in all.packages {
             let _ = blood.insert(l.name.clone())
             for m in l.members { let _ = blood.insert(m.clone()) }
@@ -507,7 +507,7 @@ pub fn gen_community(root: str, cache: str, only: str) -> str needs { std.sys.Fs
         }
     }
 
-    let out: Vec<pkglib.Listing> = []
+    let out: Vec<listing.Listing> = []
     let kept: Vec<str> = []
     let readmes = std.path.join(root, "data/readme")
     // A full run writes every README again, so ones for packages no longer listed go.
@@ -522,24 +522,24 @@ pub fn gen_community(root: str, cache: str, only: str) -> str needs { std.sys.Fs
         let dir = std.path.join(cache, f.full)
         let date = try { fetch_repo(f.full, f.branch_oid, dir)? } catch {
             Failed { why } => {
-                std.sys.Stdio.eprintln("pkgsgen: skipping ${f.full}: $why")
+                std.sys.Stdio.eprintln("scout: skipping ${f.full}: $why")
                 continue
             }
             std.sys.IoError { kind, path } => {
-                std.sys.Stdio.eprintln("pkgsgen: skipping ${f.full}: ${std.text.show(kind)} $path")
+                std.sys.Stdio.eprintln("scout: skipping ${f.full}: ${std.text.show(kind)} $path")
                 continue
             }
         }
         let bytes = tree_bytes(dir)?
         if bytes > MAX_CLONE_BYTES {
-            std.sys.Stdio.eprintln("pkgsgen: skipping ${f.full}: ${bytes / 1_000_000} MB of source, more than ${MAX_CLONE_BYTES / 1_000_000} MB")
+            std.sys.Stdio.eprintln("scout: skipping ${f.full}: ${bytes / 1_000_000} MB of source, more than ${MAX_CLONE_BYTES / 1_000_000} MB")
             empty_clone(dir)?
             continue
         }
         let found: Vec<(str, Manifest)> = []
         find_manifests(dir, mut found)?
         let why = if found.is_empty() { "" } else { left_out(found, dir, blood) }
-        if why != "" { std.sys.Stdio.eprintln("pkgsgen: skipping ${f.full}: $why") }
+        if why != "" { std.sys.Stdio.eprintln("scout: skipping ${f.full}: $why") }
         if found.is_empty() || why != "" {
             empty_clone(dir)?
             continue
@@ -559,7 +559,7 @@ pub fn gen_community(root: str, cache: str, only: str) -> str needs { std.sys.Fs
             if p.m.program && p.dir != "" { continue }
             let id = "${f.full}${if p.dir == "" { "" } else { "/${p.dir}" }}"
             if !page_safe(id) {
-                std.sys.Stdio.eprintln("pkgsgen: skipping $id: its path can't be a page on the site")
+                std.sys.Stdio.eprintln("scout: skipping $id: its path can't be a page on the site")
                 continue
             }
             let here = std.path.join(dir, p.dir)
@@ -586,7 +586,7 @@ pub fn gen_community(root: str, cache: str, only: str) -> str needs { std.sys.Fs
             if p.dir != "" { install.push_str(" --path ${p.dir}") }
             if p.m.name != last { install.push_str(" --name ${p.m.name}") }
             if p.m.native { install.push_str(" --allow-ffi") }
-            out.push(pkglib.Listing {
+            out.push(listing.Listing {
                 id,
                 kind: "community",
                 name: p.m.name.clone(),
@@ -616,14 +616,14 @@ pub fn gen_community(root: str, cache: str, only: str) -> str needs { std.sys.Fs
                 lines: s.lines,
             })
         }
-        if done % 20 == 0 { std.sys.Stdio.eprintln("pkgsgen: scanned $done of ${facts.len()} repositories") }
+        if done % 20 == 0 { std.sys.Stdio.eprintln("scout: scanned $done of ${facts.len()} repositories") }
     }
 
     let path = std.path.join(root, "data/community.json")
     let made = now_rfc3339()
     if only != "" && std.sys.Fs.exists(path)? {
         // Keep everything else from the last full run.
-        let before: pkglib.Listings = std.json.decode(std.sys.Fs.read_text(path)?)?
+        let before: listing.Listings = std.json.decode(std.sys.Fs.read_text(path)?)?
         made = before.made.clone()
         for l in before.packages {
             if l.repo != only { out.push(l.clone()) }
@@ -646,6 +646,6 @@ pub fn gen_community(root: str, cache: str, only: str) -> str needs { std.sys.Fs
         }
     }
     let n = out.len()
-    write_listings(path, pkglib.Listings { made, packages: out })?
+    write_listings(path, listing.Listings { made, packages: out })?
     "wrote $n community packages to data/community.json"
 }

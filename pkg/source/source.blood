@@ -1,4 +1,4 @@
-namespace srcview
+namespace source
 
 // A source browser for an `http` server. Each tree is a folder of files under one root, served
 // at PREFIX<key>/: a folder answers a listing, a file answers its text highlighted, with line
@@ -37,7 +37,7 @@ pub struct Options {
 }
 
 /// Base styles for the browser's markup. Colors come from the CSS variables `--ink`, `--ink-2`,
-/// `--ink-3`, `--line`, `--panel` and `--red`, with fallbacks. Code highlighting uses docslib's
+/// `--ink-3`, `--line`, `--panel` and `--red`, with fallbacks. Code highlighting uses manual's
 /// `t-` classes.
 pub const CSS: str = ".src-crumbs{font:500 20px/1.4 monospace;margin:4px 0 14px;overflow-wrap:anywhere}.src-crumbs span,.src-list small,.src-view .ln{color:var(--ink-3,#888)}.src-acts{display:flex;gap:6px;flex-wrap:wrap}.src-list{list-style:none;padding:0;border:1px solid var(--line,#333);border-radius:6px;background:var(--panel,transparent)}.src-list li+li{border-top:1px solid var(--line,#333)}.src-list a{display:flex;gap:10px;padding:8px 14px}.src-list small{margin-left:auto}.src-list li.dir a{color:var(--red,#d22)}.src-view{display:grid;grid-template-columns:auto minmax(0,1fr);border:1px solid var(--line,#333);border-radius:6px;overflow:hidden}.src-view pre{margin:0;padding:14px 16px;font:13.5px/1.6 monospace}.src-view .ln{text-align:right;user-select:none;border-right:1px solid var(--line,#333)}.src-view .ln a{color:inherit}.src-view .code{overflow-x:auto}"
 

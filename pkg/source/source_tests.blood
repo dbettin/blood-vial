@@ -1,4 +1,4 @@
-namespace srcview
+namespace source
 
 priv fn trees() -> Map<str, Tree> {
     let m: Map<str, Tree> = Map.new()

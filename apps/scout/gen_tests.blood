@@ -1,4 +1,4 @@
-namespace pkgsgen
+namespace scout
 
 test "manifests: nested deps, sources and capabilities" {
     let text = "/// Talks to things.\n/// Two lines.\nPackage {\n    name: \"svc\" // the name\n    entry: \"svc.main\"\n    caps: [.Net, .Fs]\n    deps: [\n        Dep { name: \"http\", source: .Blood, caps: [.Clock] }\n        Dep { name: \"util\", source: .Git { url: \"https://github.com/a/b.git\", tag: \"v1\", path: \"lib/util\" } }\n        Dep { name: \"sib\", source: .Path { path: \"../sib\" } }\n        Dep { name: \"bare\" }\n    ]\n    ffi: Ffi { common: Link { ld_flags: [] } }\n}\n"
