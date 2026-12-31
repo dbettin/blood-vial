@@ -1,4 +1,4 @@
-namespace pkgsserve
+namespace vials
 
 // The MCP server at /mcp: search the packages, read a package's page, and list and read its
 // source. Every answer comes from memory or one file, since handlers run on the server thread.

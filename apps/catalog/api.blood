@@ -1,4 +1,4 @@
-namespace pkgsbuild
+namespace catalog
 
 // The API reference of community packages, from gen/api/OWNER/REPO/, which `extract api` writes
 // with hemopedia.gen for the repositories in data/api-docs.txt. Each package's part goes under its

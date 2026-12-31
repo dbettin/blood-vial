@@ -1,4 +1,4 @@
-namespace pkgsbuild
+namespace catalog
 
 // Builds Vials, the Blood package browser, into an output folder: a page and a Markdown twin per package, the
 // browse page, the scoring and publishing pages, search indexes, packages.json and llms.txt. The
@@ -458,7 +458,7 @@ pub fn run(args: [str]) -> u8 needs { std.sys.Fs, std.sys.Stdio, std.sys.Env, st
     let root = if args.len() > 0 { args[0].clone() } else { "." }
     let dist = if args.len() > 1 { args[1].clone() } else { std.path.join(root, "dist") }
     let .Some(base) = listing.base_path(std.sys.Env.var("BASE") ?? "") else {
-        std.sys.Stdio.eprintln("pkgsbuild: BASE must be a path such as /packages")
+        std.sys.Stdio.eprintln("catalog: BASE must be a path such as /packages")
         return 2
     }
     try {
@@ -467,15 +467,15 @@ pub fn run(args: [str]) -> u8 needs { std.sys.Fs, std.sys.Stdio, std.sys.Env, st
         0
     } catch {
         std.sys.IoError { kind, path } => {
-            std.sys.Stdio.eprintln("pkgsbuild: ${std.text.show(kind)}: $path")
+            std.sys.Stdio.eprintln("catalog: ${std.text.show(kind)}: $path")
             1
         }
         std.Malformed { .. } => {
-            std.sys.Stdio.eprintln("pkgsbuild: a source file is not valid UTF-8")
+            std.sys.Stdio.eprintln("catalog: a source file is not valid UTF-8")
             1
         }
         std.json.Bad { at, expected, .. } => {
-            std.sys.Stdio.eprintln("pkgsbuild: bad JSON at byte $at: expected $expected")
+            std.sys.Stdio.eprintln("catalog: bad JSON at byte $at: expected $expected")
             1
         }
     }

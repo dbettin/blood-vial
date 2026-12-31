@@ -1,5 +1,5 @@
 /// Serves Vials, the Blood package browser, with its source browser and its ratings:
-/// `pkgsserve [PORT [DIST [RATINGS [SRC]]]]`. See source.blood for /src/.
+/// `vials [PORT [DIST [RATINGS [SRC]]]]`. See source.blood for /src/.
 ///
 /// GET /api/ratings answers `{"csv":{"n":3,"sum":12},...}` for every rated package. POST /api/rate
 /// takes `{"id":"csv","stars":4,"voter":"<16 to 64 of a-z0-9>"}`; a voter's later rating of the
@@ -11,7 +11,7 @@
 ///
 /// With `$BASE` set, such as `/packages`, everything above is under it (/packages/api/rate) and
 /// other paths are not found. The site must be built with the same BASE.
-namespace pkgsserve
+namespace vials
 
 priv const DEFAULT_PORT: u16 = 4322
 priv const MAX_BODY: u64 = 16384
@@ -259,7 +259,7 @@ pub fn run(args: [str]) -> u8 needs { std.sys.Host } {
             std.Overflow { .. } => 65536,
         }
         if n == 0 || n > 65535 {
-            std.sys.Stdio.eprintln("pkgsserve: bad port '$port_text'")
+            std.sys.Stdio.eprintln("vials: bad port '$port_text'")
             return 2
         }
         n.to_u16()
@@ -268,20 +268,20 @@ pub fn run(args: [str]) -> u8 needs { std.sys.Host } {
     let store = if args.len() > 2 { args[2].clone() } else { "ratings.json" }
     let src = if args.len() > 3 { args[3].clone() } else { "src" }
     let .Some(base) = listing.base_path(std.sys.Env.var("BASE") ?? "") else {
-        std.sys.Stdio.eprintln("pkgsserve: BASE must be a path such as /packages")
+        std.sys.Stdio.eprintln("vials: BASE must be a path such as /packages")
         return 2
     }
     let loaded = try { (load_ids(dist)?, load_book(store)?, load_src(dist, base)?, std.sys.Fs.read_text(std.path.join(dist, "_shell.html"))?, load_entries(dist, base)?, load_api(dist)?) } catch {
         std.sys.IoError { kind, path } => {
-            std.sys.Stdio.eprintln("pkgsserve: cannot read $path (${std.text.show(kind)}); build the site first")
+            std.sys.Stdio.eprintln("vials: cannot read $path (${std.text.show(kind)}); build the site first")
             return 1
         }
         std.Malformed { .. } => {
-            std.sys.Stdio.eprintln("pkgsserve: packages.json or $store isn't UTF-8")
+            std.sys.Stdio.eprintln("vials: packages.json or $store isn't UTF-8")
             return 1
         }
         std.json.Bad { .. } => {
-            std.sys.Stdio.eprintln("pkgsserve: packages.json or $store isn't the expected JSON")
+            std.sys.Stdio.eprintln("vials: packages.json or $store isn't the expected JSON")
             return 1
         }
     }
@@ -294,7 +294,7 @@ pub fn run(args: [str]) -> u8 needs { std.sys.Host } {
     let mcp_options = bloody_mcp.http.Options { path: "$base$MCP_PATH", workers: 0, allowed_hosts: env_list("MCP_HOSTS"), allowed_origins: env_list("MCP_ORIGINS") }
     let hits: std.SecureMap<str, (u64, u64)> = std.SecureMap.new() catch {
         std.sys.IoError { kind, path } => {
-            std.sys.Stdio.eprintln("pkgsserve: no random seed for the rate limit ($kind $path)")
+            std.sys.Stdio.eprintln("vials: no random seed for the rate limit ($kind $path)")
             return 1
         }
     }
@@ -302,7 +302,7 @@ pub fn run(args: [str]) -> u8 needs { std.sys.Host } {
         let signals = std.sys.Signals.open([.Int, .Term])?
         defer signals.close() ?? ()
         let config = http.ServerConfig { addr: http.ANY_ADDR, port, config: http.Config { max_body: MAX_BODY } }
-        let hello = "pkgsserve: serving $dist on :$port, ${ids.len()} packages, source in $src, ratings in $store, at most $limit per client per ${window}s, under $base/, MCP at $base$MCP_PATH"
+        let hello = "vials: serving $dist on :$port, ${ids.len()} packages, source in $src, ratings in $store, at most $limit per client per ${window}s, under $base/, MCP at $base$MCP_PATH"
         provide {
             http.SseHub.Memory(http.SseHubConfig {}),
             http.WorkerLane.None,
@@ -331,7 +331,7 @@ pub fn run(args: [str]) -> u8 needs { std.sys.Host } {
         std.sys.IoError { kind, path } => "cannot listen for signals ($kind $path)",
     }
     if fault.is_empty() { return 0 }
-    std.sys.Stdio.eprintln("pkgsserve: $fault")
+    std.sys.Stdio.eprintln("vials: $fault")
     1
 }
 

@@ -1,8 +1,8 @@
-/// `pkgsbuild`: builds Vials, the Blood package browser, into an output folder.
+/// `catalog`: builds Vials, the Blood package browser, into an output folder.
 /// `blood run -- [SITE_ROOT [OUT_DIR]]`; the output defaults to SITE_ROOT/dist. Set `DOCS_URL`
 /// to link std items to a docs site.
 Package {
-    name: "pkgsbuild"
+    name: "catalog"
     src: "."
     deps: [
         Dep { name: "hemopedia.text", source: .Git { url: "https://github.com/dbettin/hemopedia.git", rev: "a7bdef1359843f23f83bf8635b5426fb955c60dc", path: "pkg/hemopedia/text" }, caps: [] }

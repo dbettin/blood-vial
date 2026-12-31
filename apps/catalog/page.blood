@@ -1,4 +1,4 @@
-namespace pkgsbuild
+namespace catalog
 
 // The HTML around every page, and the parts of a package page: the header with the install
 // command, the facts, the score and the ratings, and the cards on the browse page.

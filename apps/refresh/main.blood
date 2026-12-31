@@ -1,14 +1,14 @@
-namespace pkgsjob
+namespace refresh
 
 // Finds packages on GitHub again, copies their source and rebuilds the site, all next to the live
-// copies, then swaps each one in. `pkgsjob SITE CHECKOUT CACHE SRC DIST`: SITE is the site folder
+// copies, then swaps each one in. `refresh SITE CHECKOUT CACHE SRC DIST`: SITE is the site folder
 // whose data/ gets rewritten, CHECKOUT Blood's repository at the release tag, CACHE the clone
-// cache, and SRC and DIST the folders pkgsserve serves. Blood's own packages only change with a
+// cache, and SRC and DIST the folders vials serves. Blood's own packages only change with a
 // release, so the job leaves data/blood.json alone. The API pages of the repositories in
 // data/api-docs.txt come from clones in CACHE-api, read with `$BLOOD` (default `blood`).
-// pkgsserve reads DIST when it starts, so restart it afterwards.
+// vials reads DIST when it starts, so restart it afterwards.
 
-priv const USAGE: str = "usage: pkgsjob SITE CHECKOUT CACHE SRC DIST\n"
+priv const USAGE: str = "usage: refresh SITE CHECKOUT CACHE SRC DIST\n"
 
 /// Whether a scan found so many fewer packages than the last one that GitHub probably failed
 /// part way, more than a tenth fewer.
@@ -73,7 +73,7 @@ pub fn run(args: [str]) -> u8 needs { std.sys.Fs, std.sys.Stdio, std.sys.Env, st
         if scout.run(["community", next_site.clone(), cache.clone()]) != 0 { return 1 }
         let after = count(next_site)?
         if shrank(before, after) {
-            std.sys.Stdio.eprintln("pkgsjob: the scan found $after community packages, down from $before, so the site stays as it was")
+            std.sys.Stdio.eprintln("refresh: the scan found $after community packages, down from $before, so the site stays as it was")
             return 1
         }
         if scout.run(["source", next_site.clone(), next_src.clone(), checkout, cache.clone()]) != 0 { return 1 }
@@ -85,24 +85,24 @@ pub fn run(args: [str]) -> u8 needs { std.sys.Fs, std.sys.Stdio, std.sys.Env, st
             std.Malformed { .. } => "the API pages weren't refreshed: a file is not valid UTF-8",
             std.json.Bad { at, .. } => "the API pages weren't refreshed: bad JSON at byte $at",
         }
-        std.sys.Stdio.eprintln("pkgsjob: $api")
-        if pkgsbuild.run([next_site.clone(), next_dist.clone()]) != 0 { return 1 }
+        std.sys.Stdio.eprintln("refresh: $api")
+        if catalog.run([next_site.clone(), next_dist.clone()]) != 0 { return 1 }
         swap_in(next_site, site)?
         swap_in(next_src, src)?
         swap_in(next_dist, dist)?
-        std.sys.Stdio.write_out("pkgsjob: $after community packages, was $before\n")?
+        std.sys.Stdio.write_out("refresh: $after community packages, was $before\n")?
         0
     } catch {
         std.sys.IoError { kind, path } => {
-            std.sys.Stdio.eprintln("pkgsjob: ${std.text.show(kind)}: $path")
+            std.sys.Stdio.eprintln("refresh: ${std.text.show(kind)}: $path")
             1
         }
         std.Malformed { .. } => {
-            std.sys.Stdio.eprintln("pkgsjob: data/community.json is not valid UTF-8")
+            std.sys.Stdio.eprintln("refresh: data/community.json is not valid UTF-8")
             1
         }
         std.json.Bad { at, expected, .. } => {
-            std.sys.Stdio.eprintln("pkgsjob: bad JSON in data/community.json at byte $at: expected $expected")
+            std.sys.Stdio.eprintln("refresh: bad JSON in data/community.json at byte $at: expected $expected")
             1
         }
     }

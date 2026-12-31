@@ -1,4 +1,4 @@
-namespace pkgsserve
+namespace vials
 
 // Mapping request targets to files in the built site, as the docs server does.
 
