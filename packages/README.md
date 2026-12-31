@@ -9,7 +9,7 @@ The tools are written in Blood 0.0.29, and the site lists the packages that ship
 The site's programs are `apps/vials`, `apps/refresh`, `apps/catalog` and `apps/scout`, with `pkg/source` for the source browser. They use four packages from the docs site, [blood-docs](https://github.com/dbettin/blood-docs), which the submodule `blood-docs/` pins at one commit:
 
 - `listing` holds the package list and the score.
-- `manual` and `chrome` highlight code, turn Markdown into pages and draw the frame around every page.
+- `manual` and `chrome` highlight code, turn Markdown into pages and draw the frame around every page. Vials fills the frame with its own top bar links, sidebar and footer, in `apps/catalog/page.blood`.
 - `reference` writes the API pages of community packages.
 
 Clone with `git clone --recurse-submodules`, or run `git submodule update --init` after a plain clone. To take newer docs code, check out a newer commit in `blood-docs/` and commit the submodule.
@@ -42,9 +42,7 @@ blood run refresh.build.main -- packages                           # the site in
 | `apps/vials` | The web server, the source browser at `/src/` and the ratings API |
 | `apps/refresh` | The hourly refresh: scan, copy source, build, swap in |
 
-`gen/pkg/` holds the API reference of the packages that ship with Blood 0.0.29. `extract packages` writes it from a checkout of Blood at that tag. It runs `blood map` on one folder of `pkg/` at a time, because mapping all of it at once needs more than 7 GB of memory.
-
-The hourly job doesn't regenerate `gen/pkg/`. Its items are laid out by `pkg/bloodroot`, the layout the std reference uses, with the examples in `../examples/pkg/`.
+The API reference of the packages that ship with Blood comes from `gen/pkg/` in the blood-docs submodule, where the docs' `extract packages` writes it. The hourly job doesn't regenerate it.
 
 `gen/api/OWNER/REPO/` holds the API reference of community packages whose repositories are listed in `data/api-docs.txt`. The hourly job rewrites it with `pkg/reference`, which clones each repository at the commit the scan read and reads it with `blood map`. The hourly job on the server runs it.
 

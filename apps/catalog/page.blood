@@ -21,8 +21,8 @@ pub struct Shell {
     pub title: str
     pub description: str
     pub md: str = ""
-    /// The sidebar entry to mark, from `manual.nav`.
-    pub current: str = manual.PACKAGES_URL
+    /// The address of the page's entry in the top bar or the sidebar, such as `/scoring.html`, to mark.
+    pub current: str = ""
     pub body_class: str = ""
     /// Where the site sits under its host, such as `/vials`, or "" for the root.
     pub base: str = ""
@@ -30,7 +30,6 @@ pub struct Shell {
     pub path: str = ""
     /// When the community list was scanned, from `updated_html`, or "".
     pub updated: str = ""
-    /// Whether the page has an API reference.
     /// The files behind the page, for View source.
     pub sources: Vec<chrome.SourceFile> = []
 }
@@ -44,19 +43,64 @@ pub struct Files {
     pub hemo_wasm: str
 }
 
+/// What every page's frame shows besides the page: the docs' address, and Blood's own packages
+/// as (address, name) for the sidebar.
+pub struct Around {
+    pub docs: str
+    pub own: Vec<(str, str)>
+}
+
 /// Where a package's files are on GitHub.
 pub fn package_repo_url(l: listing.Listing) -> str {
     if l.kind == "blood" { "https://github.com/anomalyco/blood/tree/${l.tag}/${l.path}" } else if l.path == "" { "https://github.com/${l.repo}" } else { "https://github.com/${l.repo}/tree/${l.rev}/${l.path}" }
 }
 
-/// The whole page, in the docs' frame, around what `body` draws. `nav` is the sidebar, from
-/// `manual.nav_with`.
-pub fn shell(s: Shell, f: Files, logo: str, nav: [manual.Section], body: (mut web.View<()>) -> ()) -> str {
-    let titles: Map<str, str> = Map.new()
-    for sec in nav {
-        for slug in sec.pages { titles.insert(slug.clone(), if manual.is_module(slug) { slug.replace("std-", "std/") } else { manual.nav_label(slug, "") }) }
+/// Blood's other sites, which open in a new tab.
+priv const ELSEWHERE: [(str, str); 3] = [(manual.LAB_URL, "Lab"), (manual.TOUR_URL, "Tour"), ("https://bloodroot.blooddocs.dev/", "Bloodroot")]
+
+/// A sidebar group: its icon and title, then its links, one marked when it is `current`.
+priv fn side_group(mut v: web.View<()>, icon: str, title: str, current: str, links: [(str, str)], grid: bool) {
+    v.div { v =>
+        v.class("nav-group")
+        v.div { v => v.class("nav-title"); v.html(web.Html.trusted(chrome.section_icon(icon))); v.text(title) }
+        v.ul { v =>
+            if grid { v.class("nav-grid") }
+            for (to, label) in links {
+                v.li { v =>
+                    v.link(to) { v =>
+                        if to == current { v.attr("aria-current", "page") }
+                        let away = to.starts_with("https://")
+                        if away { v.attr("target", "_blank"); v.attr("rel", "noopener") }
+                        v.text(label)
+                        if away {
+                            v.span { v => v.class("ext"); v.attr("aria-hidden", "true"); v.text("↗") }
+                            v.span { v => v.class("sr-only"); v.text(" (opens in a new tab)") }
+                        }
+                    }
+                }
+            }
+        }
     }
+}
+
+/// Vials' sidebar: ways to browse, the pages about scores and publishing, what agents read, the
+/// other Blood sites, then every package that ships with Blood.
+priv fn side_nav(mut v: web.View<()>, s: Shell, around: Around) {
+    let b = s.base
+    side_group(mut v, "Packages", "Browse", s.current, [("$b/", "All packages"), ("$b/?kind=blood", "First-party"), ("$b/?kind=community", "Community"), ("$b/?sort=updated", "Recently updated"), ("$b/all.html", "A to Z")], false)
+    side_group(mut v, "Rules and limits", "Publish", s.current, [("$b/scoring.html", "How scores work"), ("$b/publish.html", "Publish a package")], false)
+    side_group(mut v, "Agents", "Agents", s.current, [("$b/mcp.html", "MCP server"), ("$b/llms.txt", "llms.txt"), ("$b/packages.json", "packages.json")], false)
+    let blood: Vec<(str, str)> = [("${around.docs}/", "Docs")]
+    for x in ELSEWHERE { blood.push(x.clone()) }
+    side_group(mut v, "Start", "Blood", s.current, blood, false)
+    side_group(mut v, "Batteries included", "Ships with Blood", s.current, around.own, true)
+}
+
+/// The whole page, in Vials' frame, around what `body` draws.
+pub fn shell(s: Shell, f: Files, logo: str, around: Around, body: (mut web.View<()>) -> ()) -> str {
     let scanned = if s.updated == "" { "" } else { " Community packages were last scanned from GitHub ${s.updated}." }
+    let b = s.base.clone()
+    let d = around.docs.clone()
     let frame = chrome.Shell {
         title: s.title.clone()
         description: s.description.clone()
@@ -64,7 +108,7 @@ pub fn shell(s: Shell, f: Files, logo: str, nav: [manual.Section], body: (mut we
         version: listing.BLOOD_VERSION
         body_class: "pk ${s.body_class}"
         md: s.md.clone()
-        json: "${s.base}/packages.json"
+        json: "$b/packages.json"
         json_title: "Every package as JSON"
         url: if s.path == "" { "" } else { "$PUBLIC${s.path}" }
         site_name: "Blood Vials"
@@ -72,17 +116,25 @@ pub fn shell(s: Shell, f: Files, logo: str, nav: [manual.Section], body: (mut we
         foot_name: "Blood Vials"
         tagline: "the Blood package browser"
         mark: VIAL
-        // A copy under a path of the docs' host links the docs there; one on its own host, as live, links the public docs.
-        docs: if s.base == "" { "https://blooddocs.dev/" } else { "/" }
-        packages: "${s.base}/"
-        llms: "${s.base}/llms.txt"
+        docs: "$d/"
+        packages: "$b/"
+        llms: "$b/llms.txt"
         foot: "<p class=\"scanned\">Package code belongs to its authors and was not reviewed here.$scanned</p>"
+        issues: "https://github.com/dbettin/blood-vial/issues/new"
         search_label: "Search packages"
         search_hint: "Search: csv, http, sqlite, Cursor…"
         sources: s.sources.clone()
+        home: "$b/"
+        top: [("$b/", "Packages"), ("$b/scoring.html", "Scores"), ("$b/publish.html", "Publish"), ("$b/mcp.html", "MCP"), ("$d/", "Docs")]
+        foot_cols: [
+            ("Vials", [("$b/", "Browse packages"), ("$b/all.html", "A to Z"), ("$b/scoring.html", "How scores work"), ("$b/publish.html", "Publish a package")]),
+            ("Agents", [("$b/mcp.html", "MCP server"), ("$b/llms.txt", "llms.txt"), ("$b/packages.json", "packages.json")]),
+            ("Blood", [("$d/", "Docs"), (manual.LAB_URL, "Lab"), ("https://bloodroot.blooddocs.dev/", "Bloodroot"), ("https://blood-lang.org", "Official site"), ("https://github.com/anomalyco/blood", "GitHub")]),
+        ]
+        repo: "https://github.com/dbettin/blood-vial"
     }
-    let a = chrome.Assets { dir: "${s.base}/assets/", css: f.css.clone(), scripts: f.js.clone(), base: s.base.clone(), hemo_mark: f.hemo_mark.clone(), hemo_js: f.hemo_js.clone(), hemo_wasm: f.hemo_wasm.clone() }
-    chrome.frame(frame, a, logo, nav, titles, body)
+    let a = chrome.Assets { dir: "$b/assets/", css: f.css.clone(), scripts: f.js.clone(), base: b.clone(), hemo_mark: f.hemo_mark.clone(), hemo_js: f.hemo_js.clone(), hemo_wasm: f.hemo_wasm.clone() }
+    chrome.frame_with(frame, a, logo, { v => side_nav(mut v, s, around) }, body)
 }
 
 /// The seven checks of the score as one bar of 100 points, each part as wide as the points it

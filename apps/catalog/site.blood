@@ -155,11 +155,11 @@ priv fn push_entry(mut out: std.bytes.Bytes, first: bool, t: str, s: str, u: str
 const FIRST_CARDS: u64 = 60
 
 /// Renders a prose page from content/NAME.md.
-priv fn prose_page(mut ws: web.build.Site, f: Files, root: str, dist: str, base: str, updated: str, name: str, site: bloodroot.text.Site, logo: str, nav: [manual.Section], extra: str) -> u64 needs { std.sys.Fs } fails { std.sys.IoError, std.Malformed } {
+priv fn prose_page(mut ws: web.build.Site, f: Files, root: str, dist: str, base: str, updated: str, name: str, site: bloodroot.text.Site, logo: str, around: Around, extra: str) -> u64 needs { std.sys.Fs } fails { std.sys.IoError, std.Malformed } {
     let (title, description, body) = front(read_text(std.path.join(root, "content/$name.md"))?)
     let r = bloodroot.text.render(site, bloodroot.text.Doc { slug: name.clone() }, body)
     let article = "<div class=\"page-head\"><div class=\"eyebrow\">Blood Vials</div></div><h1>${html.escape_text(title)}</h1><p class=\"lede\">${html.escape_text(description)}</p>\n${r.html.replace("<p>{{SCORE_PARTS}}</p>", extra)}"
-    ws.add_html("/$name.html", shell(Shell { path: "/$name.html", title: "$title · Blood Vials", description: description.clone(), md: "$base/$name.md", current: "${manual.PACKAGES_URL}$name.html", body_class: "prose page-$name", base: base.clone(), updated: updated.clone(), sources: chrome.package_sources(name) }, f, logo, nav) { v => main_html(mut v, article, r.toc) })
+    ws.add_html("/$name.html", shell(Shell { path: "/$name.html", title: "$title · Blood Vials", description: description.clone(), md: "$base/$name.md", current: "$base/$name.html", body_class: "prose page-$name", base: base.clone(), updated: updated.clone(), sources: page_sources(name) }, f, logo, around) { v => main_html(mut v, article, r.toc) })
     write(std.path.join(dist, "$name.md"), "# $title\n\n> $description\n\n_${UNOFFICIAL}_\n\n${body.trim()}\n")?
     1
 }
@@ -191,7 +191,6 @@ priv fn build(root: str, dist: str, base: str) -> u64 needs { std.sys.Fs, std.sy
     let from = shared(root)?
     let items: Map<str, str> = Map.new()
     let modules: Set<str> = Set.new()
-    let slugs: Vec<str> = []
     let std_index = std.path.join(from, "gen/std/index.json")
     if std.sys.Fs.exists(std_index)? {
         let index = read_text(std_index)?
@@ -200,20 +199,20 @@ priv fn build(root: str, dist: str, base: str) -> u64 needs { std.sys.Fs, std.sy
         while ps.next_elem()? is .Some(p) {
             let slug = p.as_str()?
             links.insert(slug.clone(), "$docs/$slug.html")
-            slugs.push(slug.clone())
             let _ = modules.insert(slug)
         }
         let is = c.field("items")?
         while is.next_elem()? is .Some(x) { items.insert(x.index(0)?.as_str()?, "$docs/${x.index(1)?.as_str()?}") }
     }
     links.insert("std", "$docs/std.html")
-    let own_topics: Vec<(str, str)> = []
-    for l in own { own_topics.push((l.name.clone(), l.category.clone())) }
-    let nav = manual.nav_with(slugs, own_topics)
+    let own_links: Vec<(str, str)> = []
+    for l in own { own_links.push((href_of(base, l), l.name.clone())) }
+    own_links.sort_by({ a, b => a.1.cmp(b.1) })
+    let around = Around { docs: docs.clone(), own: own_links }
     for name in ["scoring", "publish", "mcp"] { links.insert(name.clone(), "$base/$name.html") }
     // The API items of Blood's own packages, for links and for the search.
     let api: Vec<(str, str, str)> = []
-    let api_index = std.path.join(root, "gen/pkg/index.json")
+    let api_index = std.path.join(from, "gen/pkg/index.json")
     if std.sys.Fs.exists(api_index)? {
         let index = read_text(api_index)?
         let c = std.json.Cursor.new(index).field("items")?
@@ -293,7 +292,7 @@ priv fn build(root: str, dist: str, base: str) -> u64 needs { std.sys.Fs, std.sy
         let api_md = community_api(root, l)?
         let doc = bloodroot.text.Doc { slug: listing.page_path(l), package: if l.kind == "blood" { l.name.clone() } else { "" } }
         if l.kind == "blood" {
-            let (_, _, b) = front(read_text(std.path.join(root, "gen/pkg/${l.page}.md"))?)
+            let (_, _, b) = front(read_text(std.path.join(from, "gen/pkg/${l.page}.md"))?)
             body = drop_install(b)
             if l.category != "" && !categories.contains(l.category) { categories.push(l.category.clone()) }
         } else {
@@ -334,8 +333,8 @@ priv fn build(root: str, dist: str, base: str) -> u64 needs { std.sys.Fs, std.sy
         toc.push(bloodroot.text.TocEntry { depth: 2, id: "score", html: "Score" })
         // View source starts with the package's own files, in the source browser.
         let srcs: Vec<chrome.SourceFile> = [chrome.SourceFile { label: "Package source", path: "${l.name}/", url: "$base/src/${listing.page_path(l)}/", github: package_repo_url(l) }]
-        srcs.append_move(chrome.package_sources("package"))
-        batch.add_html("/${listing.page_path(l)}.html", shell(Shell { path: "/${listing.page_path(l)}.html", title: "${l.name} · Blood Vials", description: l.about.clone(), md: md.clone(), current: if l.kind == "blood" { manual.package_href(l.name) } else { manual.PACKAGES_URL }, body_class: if has_api { "ref-page" } else { "" }, base: base.clone(), updated: updated.clone(), sources: srcs }, files, logo, nav) { v => main_html(mut v, article, toc) })
+        srcs.append_move(page_sources("package"))
+        batch.add_html("/${listing.page_path(l)}.html", shell(Shell { path: "/${listing.page_path(l)}.html", title: "${l.name} · Blood Vials", description: l.about.clone(), md: md.clone(), current: href.clone(), body_class: if has_api { "ref-page" } else { "" }, base: base.clone(), updated: updated.clone(), sources: srcs }, files, logo, around) { v => main_html(mut v, article, toc) })
         held += 1
         if held == BATCH {
             flush(dist, mut batch)?
@@ -387,7 +386,7 @@ priv fn build(root: str, dist: str, base: str) -> u64 needs { std.sys.Fs, std.sy
     for c in categories { cats.push_str("<option>${html.escape_text(c)}</option>") }
     let body = home.replace("{{OWN_COUNT}}", "${own.len()}").replace("{{COMMUNITY_COUNT}}", "${community.len()}").replace("{{TOTAL}}", "${all.len()}").replace("{{BLOOD}}", listing.BLOOD_VERSION).replace("{{UPDATED}}", if updated == "" { "" } else { "<p class=\"hero-note scanned\">Last scanned from GitHub $updated.</p>" }).replace("{{CATEGORIES}}", bloodroot.text.to_text(cats)).replace("{{CARDS}}", bloodroot.text.to_text(first_cards))
     let description = "Search and compare packages for the Blood language: Blood's own and community ones from GitHub, each with a score worked out from its source."
-    ws.add_html("/", shell(Shell { path: "/", title: "Blood Vials: the Blood package browser (unofficial)", description, body_class: "home", base: base.clone(), updated: updated.clone(), sources: chrome.package_sources("home") }, files, logo, nav) { v => raw(mut v, body) })
+    ws.add_html("/", shell(Shell { path: "/", current: "$base/", title: "Blood Vials: the Blood package browser (unofficial)", description, body_class: "home", base: base.clone(), updated: updated.clone(), sources: page_sources("home") }, files, logo, around) { v => raw(mut v, body) })
 
     // Every package as a plain link, A to Z, for visitors without JavaScript, whom the browse
     // page shows only its first cards. The sitemap lists the same pages for search engines.
@@ -402,19 +401,19 @@ priv fn build(root: str, dist: str, base: str) -> u64 needs { std.sys.Fs, std.sy
     }
     az.push_str("</ul>")
     map.push_str("</urlset>\n")
-    ws.add_html("/all.html", shell(Shell { path: "/all.html", title: "Every package, A to Z · Blood Vials", description: "Every Blood package in Vials, by name.", body_class: "prose", base: base.clone(), updated: updated.clone(), sources: chrome.package_sources("home") }, files, logo, nav) { v => main_html(mut v, bloodroot.text.to_text(az), []) })
+    ws.add_html("/all.html", shell(Shell { path: "/all.html", current: "$base/all.html", title: "Every package, A to Z · Blood Vials", description: "Every Blood package in Vials, by name.", body_class: "prose", base: base.clone(), updated: updated.clone(), sources: page_sources("home") }, files, logo, around) { v => main_html(mut v, bloodroot.text.to_text(az), []) })
     write_packed(std.path.join(dist, "sitemap.xml"), bloodroot.text.to_text(map))?
     write(std.path.join(dist, "robots.txt"), "User-agent: *\nAllow: /\nSitemap: $PUBLIC/sitemap.xml\n")?
 
     // The server fills this in for source pages.
-    ws.add_html("/_shell.html", shell(Shell { title: "{{TITLE}}", description: "Source code of a Blood package.", body_class: "wide", base: base.clone(), updated: updated.clone(), sources: chrome.package_sources("src") }, files, logo, nav) { v => raw(mut v, "{{BODY}}") })
+    ws.add_html("/_shell.html", shell(Shell { title: "{{TITLE}}", description: "Source code of a Blood package.", body_class: "wide", base: base.clone(), updated: updated.clone(), sources: page_sources("src") }, files, logo, around) { v => raw(mut v, "{{BODY}}") })
     // The server sends this, with status 404, for any address it has no file for, so every link is rooted.
     let missing = "<div class=\"page-head\"><div class=\"eyebrow\">404</div></div><h1>Page not found</h1><p class=\"lede\">There's no page at this address. It may have moved, or the link may have a typo.</p><p>Start from <a href=\"$base/\">the Vials home page</a>, <a href=\"$base/all.html\">every package, A to Z</a> or <a href=\"$docs/\">the Blood docs</a>, or press <kbd>/</kbd> to search.</p>"
-    ws.add_html("/404.html", shell(Shell { title: "Page not found · Blood Vials", description: "", current: "", base: base.clone(), updated: updated.clone() }, files, logo, nav) { v => main_html(mut v, missing, []) })
+    ws.add_html("/404.html", shell(Shell { title: "Page not found · Blood Vials", description: "", base: base.clone(), updated: updated.clone() }, files, logo, around) { v => main_html(mut v, missing, []) })
     let n = all.len() + 1
-    n += prose_page(mut ws, files, root, dist, base, updated, "scoring", site, logo, nav, score_parts())?
-    n += prose_page(mut ws, files, root, dist, base, updated, "publish", site, logo, nav, "")?
-    n += prose_page(mut ws, files, root, dist, base, updated, "mcp", site, logo, nav, "")?
+    n += prose_page(mut ws, files, root, dist, base, updated, "scoring", site, logo, around, score_parts())?
+    n += prose_page(mut ws, files, root, dist, base, updated, "publish", site, logo, around, "")?
+    n += prose_page(mut ws, files, root, dist, base, updated, "mcp", site, logo, around, "")?
 
     let llms = std.bytes.Bytes.new()
     llms.push_str("# Blood Vials\n\n> The Blood package browser: an unofficial community index of packages for the Blood programming language. Not affiliated with, endorsed by or maintained by the Blood language project or Anomaly. The official site is https://blood-lang.org.\n\n")
@@ -424,6 +423,7 @@ priv fn build(root: str, dist: str, base: str) -> u64 needs { std.sys.Fs, std.sy
     llms.push_str("MCP: an MCP server (protocol 2026-07-28, Streamable HTTP) answers at $base/mcp on this site, with the tools search_packages, get_package, list_source and read_source.\n\n")
     llms.push_str("## Blood's own packages (v${listing.BLOOD_VERSION})\n\n${std.text.join(llms_own, "\n")}\n\n## Community packages\n\n${std.text.join(llms_community, "\n")}\n\n## Optional\n\n- [How scores work]($base/scoring.md)\n- [Publish a package]($base/publish.md)\n- [MCP server]($base/mcp.md): how to connect an agent to Vials\n")
     write(std.path.join(dist, "llms.txt"), bloodroot.text.to_text(llms))?
+    write_sources(repo_of(root), dist)?
     flush(dist, mut ws)?
     n
 }
@@ -457,6 +457,13 @@ priv fn docs_url(base: str) -> str needs { std.sys.Env } {
 priv fn shared(root: str) -> str needs { std.sys.Fs } fails { std.sys.IoError } {
     let own = std.path.join(root, "shared")
     if std.sys.Fs.exists(own)? { own } else { std.path.join(root, "../blood-docs") }
+}
+
+/// Where this repository's files are, for the View source copies: `ROOT/repo` on a server, or
+/// the checkout `ROOT` is in.
+priv fn repo_of(root: str) -> str needs { std.sys.Fs } fails { std.sys.IoError } {
+    let own = std.path.join(root, "repo")
+    if std.sys.Fs.exists(own)? { own } else { std.path.join(root, "..") }
 }
 
 /// Builds the site. `args` are the site root (default `.`) and the output folder (default
