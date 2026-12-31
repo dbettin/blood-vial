@@ -1,4 +1,4 @@
-namespace pkgsgen
+namespace scout
 
 // Counts what the score uses by reading a package's .blood files as text.
 

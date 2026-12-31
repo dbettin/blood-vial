@@ -1,4 +1,4 @@
-namespace pkgsgen
+namespace scout
 
 // Reads a package.blood as text. Strangers' manifests are never loaded by the compiler here, so
 // nothing in them runs.

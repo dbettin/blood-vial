@@ -1,4 +1,4 @@
-namespace pkgsgen
+namespace scout
 
 // The source browser's files: a copy of each listed package's text files at the commit the site
 // read, under OUT/<page path>/, such as OUT/p/csv/csv.blood, and Blood's std under OUT/std/. The server reads them from there.
@@ -72,11 +72,11 @@ pub fn gen_source(root: str, out: str, repo: str, cache: str) -> str needs { std
     for name in ["blood", "community"] {
         let path = std.path.join(root, "data/$name.json")
         if !std.sys.Fs.exists(path)? { continue }
-        let all: pkglib.Listings = std.json.decode(std.sys.Fs.read_text(path)?)?
+        let all: listing.Listings = std.json.decode(std.sys.Fs.read_text(path)?)?
         for l in all.packages {
             let from = if l.kind == "blood" { std.path.join(repo, l.path) } else if l.path == "" { std.path.join(cache, l.repo) } else { std.path.join(std.path.join(cache, l.repo), l.path) }
             if !std.sys.Fs.exists(from)? { continue }
-            let to = std.path.join(out, pkglib.page_path(l))
+            let to = std.path.join(out, listing.page_path(l))
             std.sys.Fs.make_dir_all(to)?
             let skipped: Vec<str> = []
             files += copy_source(from, to, "", l.kind == "blood", l.kind != "blood", mut skipped)?

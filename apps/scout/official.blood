@@ -1,4 +1,4 @@
-namespace pkgsgen
+namespace scout
 
 // Blood's own packages: one listing per folder of pkg/ in a checkout of Blood's repository at the
 // release tag, with the description, category and "early" mark from pkg/README.md. A package
@@ -111,11 +111,11 @@ pub fn gen_blood(root: str, repo: str) -> str needs { std.sys.Fs, std.sys.Proces
     let unaudited = read_unaudited(readme)
     let rev = first_line(run_cmd("git", ["rev-parse", "HEAD"], repo)?)
     let date = first_line(run_cmd("git", ["log", "-1", "--format=%cI"], repo)?)
-    let tag = "v${pkglib.BLOOD_VERSION}"
+    let tag = "v${listing.BLOOD_VERSION}"
 
     let tops = std.sys.Fs.list(std.path.join(repo, "pkg"))?
     tops.sort_by({ a, b => a.name.cmp(b.name) })
-    let out: Vec<pkglib.Listing> = []
+    let out: Vec<listing.Listing> = []
     for e in tops {
         if !(e.kind is .Dir) || skip_dir(e.name) { continue }
         let dir = std.path.join(std.path.join(repo, "pkg"), e.name)
@@ -146,7 +146,7 @@ pub fn gen_blood(root: str, repo: str) -> str needs { std.sys.Fs, std.sys.Proces
         let readme_path = std.path.join(dir, "README.md")
         let readme_text = if std.sys.Fs.exists(readme_path)? { std.sys.Fs.read_text(readme_path)? } else { "" }
         let about = abouts.lookup(top.name)
-        out.push(pkglib.Listing {
+        out.push(listing.Listing {
             id: top.name.clone(),
             kind: "blood",
             name: top.name.clone(),
@@ -178,7 +178,7 @@ pub fn gen_blood(root: str, repo: str) -> str needs { std.sys.Fs, std.sys.Proces
         })
     }
     let n = out.len()
-    write_listings(std.path.join(root, "data/blood.json"), pkglib.Listings { made: now_rfc3339(), packages: out })?
+    write_listings(std.path.join(root, "data/blood.json"), listing.Listings { made: now_rfc3339(), packages: out })?
     "wrote $n of Blood's own packages to data/blood.json"
 }
 
