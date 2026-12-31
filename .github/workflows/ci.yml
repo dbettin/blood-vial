@@ -1,0 +1,67 @@
+name: CI
+
+on:
+  push:
+  pull_request:
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: ci-${{ github.workflow }}-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  test:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 30
+    steps:
+      - uses: actions/checkout@v7
+        with:
+          submodules: true
+
+      - name: Install Clang 19
+        run: |
+          sudo apt-get update -qq
+          sudo apt-get install -y -qq clang-19 lld-19
+          sudo ln -sf /usr/bin/clang-19 /usr/local/bin/clang
+          sudo ln -sf /usr/bin/clang++-19 /usr/local/bin/clang++
+          sudo ln -sf /usr/bin/ld.lld-19 /usr/local/bin/ld.lld
+          sudo ln -sf /usr/bin/wasm-ld-19 /usr/local/bin/wasm-ld
+
+      - name: Install the Blood version workspace.blood pins
+        run: |
+          version=$(sed -n 's/.*toolchain: "\(.*\)".*/\1/p' workspace.blood)
+          curl -fsSL "https://raw.githubusercontent.com/anomalyco/blood/v$version/tools/install/install.sh" -o "$RUNNER_TEMP/install.sh"
+          sh "$RUNNER_TEMP/install.sh" --version "$version"
+          echo "$HOME/.blood/bin" >> "$GITHUB_PATH"
+
+      - name: Fetch packages
+        run: blood pkg fetch
+
+      - name: Check
+        run: blood check
+
+      - name: Lint
+        run: blood lint
+
+      - name: Test
+        run: blood test
+
+      - name: Build the site
+        run: blood run refresh.build.main -- packages "$RUNNER_TEMP/dist"
+
+      - name: Serve it and ask for the home page, a package page, a 404 and an MCP search
+        run: |
+          (cd apps/vials && blood build vials.main -o "$RUNNER_TEMP/vials")
+          mkdir -p "$RUNNER_TEMP/src"
+          "$RUNNER_TEMP/vials" 8100 "$RUNNER_TEMP/dist" "$RUNNER_TEMP/ratings.json" "$RUNNER_TEMP/src" &
+          for i in $(seq 40); do curl -sf -o /dev/null http://localhost:8100/ && break; sleep 0.25; done
+          curl -sf http://localhost:8100/ | grep -q '<title>Blood Vials'
+          curl -sf -o /dev/null http://localhost:8100/p/csv.html
+          test "$(curl -s -o /dev/null -w '%{http_code}' http://localhost:8100/no/such/page)" = 404
+          curl -sf -H 'content-type: application/json' -H 'accept: application/json, text/event-stream' \
+            -H 'mcp-protocol-version: 2026-07-28' -H 'mcp-method: tools/call' -H 'mcp-name: search_packages' \
+            -d '{"jsonrpc":"2.0","id":1,"method":"tools/call","params":{"name":"search_packages","arguments":{"query":"csv"},"_meta":{"io.modelcontextprotocol/protocolVersion":"2026-07-28","io.modelcontextprotocol/clientCapabilities":{},"io.modelcontextprotocol/clientInfo":{"name":"ci","version":"1"}}}}' \
+            http://localhost:8100/mcp | grep -q '"resultType":"complete"'

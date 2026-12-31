@@ -451,10 +451,10 @@ priv fn docs_url(base: str) -> str needs { std.sys.Env } {
 }
 
 /// Where the files this site shares with the docs are, `assets/site.css` and `gen/std/index.json`
-/// among them: `ROOT/shared` on a server, or the repository around `ROOT`.
+/// among them: `ROOT/shared` on a server, or the pinned blood-docs checkout next to `ROOT`.
 priv fn shared(root: str) -> str needs { std.sys.Fs } fails { std.sys.IoError } {
     let own = std.path.join(root, "shared")
-    if std.sys.Fs.exists(own)? { own } else { std.path.join(root, "..") }
+    if std.sys.Fs.exists(own)? { own } else { std.path.join(root, "../blood-docs") }
 }
 
 /// Builds the site. `args` are the site root (default `.`) and the output folder (default

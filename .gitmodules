@@ -1,0 +1,3 @@
+[submodule "blood-docs"]
+	path = blood-docs
+	url = https://github.com/dbettin/blood-docs.git

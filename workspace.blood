@@ -1,0 +1,11 @@
+/// Vials' programs are in `apps/` and the library they share is in `pkg/`. The docs' page frame,
+/// manual, package listing and reference come from blood-docs, pinned as the submodule `blood-docs/`.
+Workspace {
+    members: ["pkg/**", "apps/*", "blood-docs/pkg/listing", "blood-docs/pkg/manual", "blood-docs/pkg/chrome", "blood-docs/pkg/reference"]
+    toolchain: "0.0.28"
+    grants: [
+        Grant { source: .Blood, via: ["http", "schedule"], caps: [.Clock] }
+        Grant { source: .Blood, via: ["http", "tls.io"], caps: [.Fs, .Net] }
+        Grant { via: ["http", "tls"], source: .Blood, caps: [.Fs] }
+    ]
+}
