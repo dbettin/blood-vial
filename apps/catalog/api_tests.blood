@@ -1,4 +1,4 @@
-namespace pkgsbuild
+namespace catalog
 
 priv fn listing(id: str, name: str, deps: Vec<str>) -> listing.Listing {
     let parts = id.split("/")

@@ -1,4 +1,4 @@
-namespace pkgsserve
+namespace vials
 
 test "a voter's second rating replaces the first" {
     let ids: Set<str> = Set.new()

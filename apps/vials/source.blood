@@ -1,4 +1,4 @@
-namespace pkgsserve
+namespace vials
 
 // The source browser at /src/<page path>/ is source; this file says which trees it shows.
 // Files come from the snapshot `scout source` writes.

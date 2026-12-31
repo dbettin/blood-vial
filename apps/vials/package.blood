@@ -1,11 +1,11 @@
-/// `pkgsserve`: serves the built package site and keeps its ratings.
+/// `vials`: serves the built package site and keeps its ratings.
 /// `blood run -- [PORT [DIST [RATINGS [SRC]]]]`; `$PORT` wins over the argument, DIST defaults to
 /// `dist`, RATINGS, the file votes are kept in, to `ratings.json`, and SRC, the snapshot
 /// `scout source` writes, to `src`.
 Package {
-    name: "pkgsserve"
+    name: "vials"
     src: "."
-    entry: "pkgsserve.main"
+    entry: "vials.main"
     deps: [
         Dep { name: "listing" }
         Dep { name: "manual" }
