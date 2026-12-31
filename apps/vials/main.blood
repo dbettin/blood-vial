@@ -238,6 +238,10 @@ pub layer Site(move base: str, move dist: str, move src: str, move view: source.
         let .Some(path) = under_base(full, base) else { return .Reply(not_found(dist, base)) }
         if path == "" { return .Reply(http.Response.bytes(308, std.bytes.of_str("")).with_header("location", "$base/")) }
         if path == MCP_PATH { return http.Exchange.handle(meta, mut req, body) }
+        if moved_path(path) is .Some(to) {
+            let query = std.text.from_utf8_lossy(req.query())
+            return .Reply(http.Response.bytes(301, std.bytes.of_str("")).with_header("location", "$base$to${if query == "" { "" } else { "?$query" }}"))
+        }
         // The docs' search and View source read these files from another host name.
         if path.starts_with("/src/") { return .Reply(source.respond(src, view, pkgs, req).with_header("access-control-allow-origin", "*")) }
         // The builder's page template isn't a page.
@@ -267,6 +271,19 @@ pub layer Site(move base: str, move dist: str, move src: str, move view: source.
         }
         .Reply(static_response(dist, base, path, req).with_header("access-control-allow-origin", "*"))
     }
+}
+
+/// Where a page of a renamed repository moved: hemopedia became dbettin/blood-root, with its
+/// packages under pkg/bloodroot instead of pkg/hemopedia. .None for any other path.
+pub fn moved_path(path: str) -> Option<str> {
+    for top in ["/gh/", "/src/gh/"] {
+        let old = "${top}dbettin/hemopedia"
+        if path == old || path.starts_with("$old/") {
+            let rest = path[old.len()..path.len()].clone().replace("/pkg/hemopedia", "/pkg/bloodroot")
+            return .Some("${top}dbettin/blood-root$rest")
+        }
+    }
+    .None
 }
 
 /// The comma-separated entries of the environment variable `name`.
