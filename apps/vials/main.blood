@@ -206,11 +206,12 @@ priv fn static_response(dist: str, base: str, target: str, req: http.Request) ->
     if (req.header("accept-encoding") ?? "").contains("gzip") {
         let packed = std.sys.Fs.read("$dist$path.gz") ?? []
         if !packed.is_empty() {
-            return http.Response.bytes(200, move packed).with_content_type(content_type(path)).with_header("content-encoding", "gzip").with_header("vary", "accept-encoding").with_header("cache-control", manual.cache_control(path))
+            return http.Response.bytes(200, move packed).with_content_type(gz_type(path)).with_header("content-encoding", "gzip").with_header("vary", "accept-encoding").with_header("cache-control", manual.cache_control(path))
         }
     }
-    let body = std.sys.Fs.read("$dist$path") catch { std.sys.IoError { .. } => return not_found(dist, base) }
-    http.Response.bytes(200, move body).with_content_type(content_type(path)).with_header("cache-control", manual.cache_control(path))
+    let options = http.FileOptions { cache_control: .Some(manual.cache_control(path)), redirect_trailing_slash: false, symlinks: .WithinRoot }
+    let res = http.serve_file(std.path.OsPath.from_str(dist), path, req, options)
+    if res.status == 404 { not_found(dist, base) } else { res }
 }
 
 /// Records a rating and answers the package's new count and sum.
@@ -295,9 +296,23 @@ priv fn env_list(name: str) -> Vec<str> needs { std.sys.Env } {
     out
 }
 
+/// Serves Vials, the Blood package browser, with its source browser and its ratings.
+@derive(cli.Command)
+@cli.Command(name: "vials", after_help: "$$PORT wins over the PORT argument. The doc comment at the top of apps/vials/main.blood lists\nthe other environment variables.")
+pub struct Args {
+    @cli.Command(positional: true, value_name: "PORT", help: "The port, on every interface (default 4322)")
+    pub port: Option<str>
+    @cli.Command(positional: true, value_name: "DIST", help: "The built site")
+    pub dist: str = "dist"
+    @cli.Command(positional: true, value_name: "RATINGS", help: "The file the ratings are kept in")
+    pub ratings: str = "ratings.json"
+    @cli.Command(positional: true, value_name: "SRC", help: "The packages' source files")
+    pub src: str = "src"
+}
+
 /// Serves the site until SIGINT or SIGTERM; returns the exit status.
-pub fn run(args: [str]) -> u8 needs { std.sys.Host } {
-    let port_text = std.sys.Env.var("PORT") ?? (if args.len() > 0 { args[0].clone() } else { "" })
+pub fn run(args: Args) -> u8 needs { std.sys.Host } {
+    let port_text = std.sys.Env.var("PORT") ?? (args.port.clone() ?? "")
     let port: u16 = if port_text == "" { DEFAULT_PORT } else {
         let n = std.num.parse_u64(port_text) catch {
             std.Malformed { .. } => 65536,
@@ -309,9 +324,9 @@ pub fn run(args: [str]) -> u8 needs { std.sys.Host } {
         }
         n.to_u16()
     }
-    let dist = if args.len() > 1 { args[1].clone() } else { "dist" }
-    let store = if args.len() > 2 { args[2].clone() } else { "ratings.json" }
-    let src = if args.len() > 3 { args[3].clone() } else { "src" }
+    let dist = args.dist.clone()
+    let store = args.ratings.clone()
+    let src = args.src.clone()
     let .Some(base) = listing.base_path(std.sys.Env.var("BASE") ?? "") else {
         std.sys.Stdio.eprintln("vials: BASE must be a path such as /packages")
         return 2
@@ -389,5 +404,8 @@ pub fn run(args: [str]) -> u8 needs { std.sys.Host } {
 }
 
 pub fn main() -> u8 {
-    provide { std.sys.Host } { run(std.os.args()) }
+    provide { std.sys.Host } {
+        let args = cli.try_parse_env_as<Args>("vials", "") catch { u => return cli.report(u) }
+        run(args)
+    }
 }

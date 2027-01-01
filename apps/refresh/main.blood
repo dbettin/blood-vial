@@ -8,7 +8,21 @@ namespace refresh
 // data/api-docs.txt come from clones in CACHE-api, read with `$BLOOD` (default `blood`).
 // vials reads DIST when it starts, so restart it afterwards.
 
-priv const USAGE: str = "usage: refresh SITE CHECKOUT CACHE SRC DIST\n"
+/// Finds packages again, copies their source and rebuilds the site, then swaps each one in.
+@derive(cli.Command)
+@cli.Command(name: "refresh", after_help: "vials reads DIST when it starts, so restart it afterwards.")
+pub struct Args {
+    @cli.Command(positional: true, value_name: "SITE", help: "The site folder whose data/ gets rewritten")
+    pub site: str
+    @cli.Command(positional: true, value_name: "CHECKOUT", help: "Blood's repository at the release tag")
+    pub checkout: str
+    @cli.Command(positional: true, value_name: "CACHE", help: "The clone cache")
+    pub cache: str
+    @cli.Command(positional: true, value_name: "SRC", help: "The source folder vials serves")
+    pub src: str
+    @cli.Command(positional: true, value_name: "DIST", help: "The site folder vials serves")
+    pub dist: str
+}
 
 /// Whether a scan found so many fewer packages than the last one that GitHub probably failed
 /// part way, more than a tenth fewer.
@@ -51,16 +65,12 @@ priv fn swap_in(fresh: str, live: str) needs { std.sys.Fs } fails { std.sys.IoEr
     }
 }
 
-pub fn run(args: [str]) -> u8 needs { std.sys.Fs, std.sys.Stdio, std.sys.Env, std.sys.Process, std.sys.Clock } {
-    if args.len() != 5 {
-        std.sys.Stdio.eprintln(USAGE)
-        return 2
-    }
-    let site = args[0].clone()
-    let checkout = args[1].clone()
-    let cache = args[2].clone()
-    let src = args[3].clone()
-    let dist = args[4].clone()
+pub fn run(args: Args) -> u8 needs { std.sys.Fs, std.sys.Stdio, std.sys.Env, std.sys.Process, std.sys.Clock } {
+    let site = args.site.clone()
+    let checkout = args.checkout.clone()
+    let cache = args.cache.clone()
+    let src = args.src.clone()
+    let dist = args.dist.clone()
     let next_site = "$site.next"
     let next_src = "$src.next"
     let next_dist = "$dist.next"
@@ -70,13 +80,13 @@ pub fn run(args: [str]) -> u8 needs { std.sys.Fs, std.sys.Stdio, std.sys.Env, st
         clear(next_dist)?
         copy_tree(site, next_site)?
         let before = count(site)?
-        if scout.run(["community", next_site.clone(), cache.clone()]) != 0 { return 1 }
+        if scout.run(.Community { root: next_site.clone(), cache: cache.clone(), only: .None }) != 0 { return 1 }
         let after = count(next_site)?
         if shrank(before, after) {
             std.sys.Stdio.eprintln("refresh: the scan found $after community packages, down from $before, so the site stays as it was")
             return 1
         }
-        if scout.run(["source", next_site.clone(), next_src.clone(), checkout, cache.clone()]) != 0 { return 1 }
+        if scout.run(.Source { root: next_site.clone(), out: next_src.clone(), checkout, cache: cache.clone() }) != 0 { return 1 }
         // API pages for the repositories in data/api-docs.txt. One that fails keeps its old pages.
         let api = try {
             reference.gen_api(next_site, "$cache-api")?
@@ -86,7 +96,7 @@ pub fn run(args: [str]) -> u8 needs { std.sys.Fs, std.sys.Stdio, std.sys.Env, st
             std.json.Bad { at, .. } => "the API pages weren't refreshed: bad JSON at byte $at",
         }
         std.sys.Stdio.eprintln("refresh: $api")
-        if catalog.run([next_site.clone(), next_dist.clone()]) != 0 { return 1 }
+        if catalog.run(catalog.Args { root: next_site.clone(), dist: .Some(next_dist.clone()) }) != 0 { return 1 }
         swap_in(next_site, site)?
         swap_in(next_src, src)?
         swap_in(next_dist, dist)?
@@ -109,5 +119,6 @@ pub fn run(args: [str]) -> u8 needs { std.sys.Fs, std.sys.Stdio, std.sys.Env, st
 }
 
 pub fn main() -> u8 needs { std.sys.Fs, std.sys.Stdio, std.sys.Env, std.sys.Process, std.sys.Clock } {
-    run(std.os.args())
+    let args = cli.try_parse_env_as<Args>("refresh", "") catch { u => return cli.report(u) }
+    run(args)
 }

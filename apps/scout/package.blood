@@ -6,5 +6,6 @@ Package {
     src: "."
     deps: [
         Dep { name: "listing" }
+        Dep { name: "semver", source: .Blood }
     ]
 }

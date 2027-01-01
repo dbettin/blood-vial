@@ -49,8 +49,8 @@ test "github references and version tags" {
     assert github_repo("https://github.com/a/b.git") == "a/b"
     assert github_repo("github:a/b@v1.0.0") == "a/b"
     assert github_repo("https://gitlab.com/a/b") == ""
-    assert is_version_tag("v0.1.0") && is_version_tag("1.2")
-    assert !is_version_tag("latest") && !is_version_tag("v1")
+    assert tag_version("v0.1.0") == .Some(semver.Version.new(0, 1, 0)) && tag_version("1.2") == .Some(semver.Version.new(1, 2, 0))
+    for t in ["latest", "v1", "v1.2.3.4", "release-1.0"] { assert tag_version(t).is_none() }
 }
 
 test "plain text from Markdown keeps brackets that aren't links" {
@@ -63,6 +63,16 @@ test "a tag pins installs only when it is the commit that was read" {
     assert pick_tag(tags, "c2") == ("", "v0.3.0")
     let none: Vec<(str, str)> = [("nightly", "c2")]
     assert pick_tag(none, "c2") == ("", "")
+}
+
+test "the highest version wins over the newest tag, and a release over its candidates" {
+    // A fix tagged on an old line after the new release comes first in date order.
+    let tags: Vec<(str, str)> = [("v0.2.9", "c4"), ("v0.3.0-rc.2", "c3"), ("v0.3.0", "c2"), ("v0.10.0-rc.1", "c1")]
+    assert pick_tag(tags, "c1") == ("v0.10.0-rc.1", "")
+    let released: Vec<(str, str)> = [("v0.2.9", "c4"), ("v0.3.0-rc.2", "c3"), ("v0.3.0", "c2")]
+    assert pick_tag(released, "c4") == ("", "v0.3.0")
+    let two_part: Vec<(str, str)> = [("v0.3", "c1"), ("v0.2.5", "c0")]
+    assert pick_tag(two_part, "c1") == ("v0.3", "")
 }
 
 test "unaudited: the warning's names and everything listed under Cryptography, not what they mention" {
