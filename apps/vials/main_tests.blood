@@ -126,3 +126,13 @@ test "BASE must be a plain path, which goes into links as it is" {
     assert listing.base_path("//evil.example") is .None
     assert listing.base_path("/a/../b") is .None
 }
+
+test "hemopedia's old pages send readers to blood-root's" {
+    assert moved_path("/gh/dbettin/hemopedia/pkg/hemopedia.html") == .Some("/gh/dbettin/blood-root/pkg/bloodroot.html")
+    assert moved_path("/gh/dbettin/hemopedia/pkg/hemopedia/gen.html") == .Some("/gh/dbettin/blood-root/pkg/bloodroot/gen.html")
+    assert moved_path("/src/gh/dbettin/hemopedia/pkg/hemopedia/page.blood") == .Some("/src/gh/dbettin/blood-root/pkg/bloodroot/page.blood")
+    assert moved_path("/gh/dbettin/hemopedia") == .Some("/gh/dbettin/blood-root")
+    // Another repository whose name starts the same stays put.
+    assert moved_path("/gh/dbettin/hemopedia-extra/pkg/x.html") == .None
+    assert moved_path("/gh/dbettin/blood-root/pkg/bloodroot.html") == .None
+}

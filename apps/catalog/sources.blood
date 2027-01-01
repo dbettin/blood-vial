@@ -1,0 +1,53 @@
+namespace catalog
+
+// What the View source dialog shows on Vials' pages: the files of this repository that make them,
+// and of blood-docs for the frame and the score, which the submodule `blood-docs/` pins. The
+// build writes each file's highlighted copy to /source/PATH.html and its text to
+// /source/PATH.txt, where the dialog loads them.
+
+/// Where the files are on GitHub: this repository, and blood-docs for the submodule's.
+priv const VIALS_REPO: str = "https://github.com/dbettin/blood-vial/blob/main/"
+priv const DOCS_REPO: str = "https://github.com/dbettin/blood-docs/blob/main/"
+priv const SUBMODULE: str = "blood-docs/"
+
+priv fn f(label: str, path: str) -> chrome.SourceFile {
+    let github = if path.starts_with(SUBMODULE) { "$DOCS_REPO${path[SUBMODULE.len()..path.len()]}" } else { "$VIALS_REPO$path" }
+    chrome.SourceFile { label: label.clone(), path: path.clone(), github }
+}
+
+/// The files behind a kind of page: "home", "package", "src" (the source browser) or a page of
+/// packages/content/, such as "scoring".
+pub fn page_sources(kind: str) -> Vec<chrome.SourceFile> {
+    let frame = f("Frame", "blood-docs/pkg/chrome/frame.blood")
+    let build = f("Site build", "apps/catalog/site.blood")
+    let shell = f("Sidebar and top bar", "apps/catalog/page.blood")
+    match kind {
+        "home" => [f("Home page", "packages/home.html"), build, f("Search and ratings", "packages/assets/pkgs.js"), shell, frame],
+        "package" => [shell, f("Score", "blood-docs/pkg/listing/listing.blood"), build, frame],
+        "src" => [f("Source browser", "pkg/source/source.blood"), f("Which packages", "apps/vials/source.blood"), f("Server", "apps/vials/main.blood")],
+        "mcp" => [f("Page text", "packages/content/mcp.md"), f("MCP server", "apps/vials/mcp.blood"), build, shell, frame],
+        _ => [f("Page text", "packages/content/$kind.md"), build, shell, frame],
+    }
+}
+
+/// Every kind `page_sources` knows.
+priv const PAGE_KINDS: [str; 6] = ["home", "package", "src", "scoring", "publish", "mcp"]
+
+/// Writes the copies of every file `page_sources` names, read from the repository at `repo`.
+/// A file missing there is left out, and its dialog entry links GitHub only.
+pub fn write_sources(repo: str, dist: str) needs { std.sys.Fs } fails { std.sys.IoError, std.Malformed } {
+    let done: Set<str> = Set.new()
+    for kind in PAGE_KINDS {
+        for x in page_sources(kind) {
+            if !done.insert(x.path.clone()) { continue }
+            let from = std.path.join(repo, x.path)
+            if !(std.sys.Fs.exists(from)?) { continue }
+            let text = std.sys.Fs.read_text(from)?
+            let html = std.bytes.Bytes.with_capacity(text.len() * 3 + 256)
+            bloodroot.text.source_view_into(mut html, text, bloodroot.text.lang_of(x.path), false)
+            let at = std.path.join(dist, "source/${x.path}")
+            write("$at.html", std.text.from_utf8_lossy(html.view_of()))?
+            write("$at.txt", text)?
+        }
+    }
+}

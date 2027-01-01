@@ -69,7 +69,7 @@ Every page also has a Markdown copy, such as `/p/csv.md`. [`/llms.txt`](https://
 
 ## Build it
 
-You need Blood 0.0.28 and Clang 16 or later. The page frame, the package list types and the API reference code come from [blood-docs](https://github.com/dbettin/blood-docs), pinned as the submodule `blood-docs/`, so clone with it:
+You need Blood 0.0.29 and Clang 16 or later. The page frame, the package list types, the API reference code and the API pages of Blood's own packages come from [blood-docs](https://github.com/dbettin/blood-docs), pinned as the submodule `blood-docs/`, so clone with it:
 
 ```sh
 git clone --recurse-submodules https://github.com/dbettin/blood-vial && cd blood-vial
