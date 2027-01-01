@@ -1,0 +1,139 @@
+namespace vials
+
+// The ratings behind GET /api/ratings and POST /api/rate: one vote per package and voter, kept in
+// the RATINGS file, which is rewritten after each one. The top of main.blood has the JSON.
+
+/// One person's rating of one package, as POST /api/rate sends it and the votes file keeps it.
+@derive(std.Json)
+pub struct Vote {
+    pub id: str
+    pub voter: str
+    pub stars: u64
+}
+
+@derive(std.Json)
+pub struct Votes {
+    pub votes: Vec<Vote>
+}
+
+/// Every vote, the packages that can be rated and the file the votes are kept in.
+pub struct Ratings {
+    /// The ids of the packages the site lists.
+    priv ids: Set<str>
+    /// Stars by package id, then by voter.
+    priv book: Map<str, Map<str, u64>>
+    priv store: str
+}
+
+/// A browser's id: 16 to 64 lower-case letters and digits.
+pub fn valid_voter(v: str) -> bool {
+    if v.len() < 16 || v.len() > 64 { return false }
+    for i in 0..v.len() {
+        let c = v.byte(i)
+        if !((c >= 'a' && c <= 'z') || (c >= '0' && c <= '9')) { return false }
+    }
+    true
+}
+
+/// Checks a vote against the packages the site lists; the error text when it's refused.
+pub fn check_vote(v: Vote, ids: Set<str>) -> Option<str> {
+    if !ids.contains(v.id) { return .Some("no such package") }
+    if v.stars < 1 || v.stars > 5 { return .Some("stars must be 1 to 5") }
+    if !valid_voter(v.voter) { return .Some("bad voter id") }
+    .None
+}
+
+/// No votes yet, for the packages `ids`, kept in `store`.
+pub fn Ratings.empty(move ids: Set<str>, store: str) -> Ratings {
+    Ratings { ids, book: Map.new(), store: store.clone() }
+}
+
+/// How many packages can be rated.
+pub fn Ratings.count(r: Ratings) -> u64 { r.ids.len() }
+
+/// The votes in `store`, or none when there's no file yet.
+pub fn Ratings.load(move ids: Set<str>, store: str) -> Ratings needs { std.sys.Fs } fails { std.sys.IoError, std.Malformed, std.json.Bad } {
+    let r = Ratings.empty(move ids, store)
+    if !(std.sys.Fs.exists(store)?) { return r }
+    let all: Votes = std.json.decode(std.sys.Fs.read_text(store)?)?
+    for v in all.votes { r.record(v) }
+    r
+}
+
+/// Keeps `v`, replacing the voter's earlier vote for the same package.
+priv fn Ratings.record(mut r: Ratings, v: Vote) {
+    let _ = r.book.update_or_insert(v.id.clone(), { =>
+        let one: Map<str, u64> = Map.new()
+        one.insert(v.voter.clone(), v.stars)
+        one
+    }, { mut voters => voters.insert(v.voter.clone(), v.stars) })
+}
+
+/// The ids with votes, sorted so the output is stable.
+priv fn Ratings.rated(r: Ratings) -> Vec<str> {
+    let ids = r.book.keys()
+    ids.sort()
+    ids
+}
+
+/// One package's count and sum, as JSON.
+priv fn Ratings.one_json(r: Ratings, id: str) -> str {
+    let n: u64 = 0
+    let sum: u64 = 0
+    if r.book.lookup(id) is .Some(voters) {
+        for (_, stars) in voters.entries() {
+            n += 1
+            sum += stars
+        }
+    }
+    "{\"n\":$n,\"sum\":$sum}"
+}
+
+/// Every rated package's count and sum, as JSON, by id.
+pub fn Ratings.totals_json(r: Ratings) -> str {
+    let out = std.bytes.Bytes.new()
+    out.push_byte('{')
+    let ids = r.rated()
+    for i in 0..ids.len() {
+        if i > 0 { out.push_byte(',') }
+        std.json.push_str(mut out, ids[i])
+        out.push_str(":${r.one_json(ids[i])}")
+    }
+    out.push_byte('}')
+    std.text.from_utf8_lossy(out.view_of())
+}
+
+/// The votes file's text, by package id and then voter.
+pub fn Ratings.file_json(r: Ratings) -> str {
+    let votes: Vec<Vote> = []
+    for id in r.rated() {
+        let voters = r.book.lookup(id.clone()) ?? Map.new()
+        let names = voters.keys()
+        names.sort()
+        for voter in names { votes.push(Vote { id: id.clone(), voter: voter.clone(), stars: voters.lookup(voter) ?? 0 }) }
+    }
+    std.json.encode(Votes { votes })
+}
+
+/// Records the vote in a POST body and answers its status and the package's new count and sum,
+/// or the error. It doesn't save the file.
+pub fn Ratings.rate(mut r: Ratings, body: [u8]) -> (u16, str) {
+    let v: Vote = std.json.decode(std.text.from_utf8_lossy(body)) catch { std.json.Bad { .. } => return (400, "{\"error\":\"expected {id, stars, voter}\"}") }
+    if check_vote(v, r.ids) is .Some(why) { return (400, "{\"error\":\"$why\"}") }
+    r.record(v)
+    (200, r.one_json(v.id))
+}
+
+/// Answers POST /api/rate with a body: records the vote and rewrites the votes file, outside the lock.
+pub fn post_vote(ratings: std.sync.Shared<std.sync.Mutex<Ratings>>, body: [u8]) -> (u16, str) needs { std.sys.Fs } {
+    let (status, text, store, saved) = std.sync.Shared.with_mutex(ratings, { mut r =>
+        let (s, t) = r.rate(body)
+        (s, t, r.store.clone(), if s == 200 { r.file_json() } else { "" })
+    })
+    if saved != "" {
+        std.sys.Fs.write_atomic(store, std.bytes.of_str(saved)) catch {
+            std.sys.IoError { .. } => return (500, "{\"error\":\"could not save\"}")
+        }
+    }
+    (status, text)
+}

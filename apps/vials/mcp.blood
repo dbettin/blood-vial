@@ -19,25 +19,23 @@ pub struct Entry {
     pub native: bool
 }
 
-/// The packages in the built site's packages.json, in its order.
-pub fn load_entries(dist: str, base: str) -> Vec<Entry> needs { std.sys.Fs } fails { std.sys.IoError, std.Malformed, std.json.Bad } {
+/// The packages with a page under `base`, in the site's order.
+pub fn entries_of(pkgs: [Published], base: str) -> Vec<Entry> {
     let out: Vec<Entry> = []
-    let ps = std.json.Cursor.new(std.sys.Fs.read_text(std.path.join(dist, "packages.json"))?).field("packages")?
-    while ps.next_elem()? is .Some(p) {
-        let url = p.field("url")?.as_str()?
-        if !url.starts_with("$base/") || !url.ends_with(".html") { continue }
-        let pkg = p.field("package")?
+    for p in pkgs {
+        let .Some(page) = page_of(p, base) else { continue }
+        let l = p.package
         out.push(Entry {
-            id: pkg.field("id")?.as_str()?,
-            name: pkg.field("name")?.as_str()?,
-            kind: pkg.field("kind")?.as_str()?,
-            about: pkg.field("about")?.as_str()?,
-            install: pkg.field("install")?.as_str()?,
-            page: url[base.len() + 1..url.len() - 5].clone(),
-            md: p.field("markdown")?.as_str()?,
-            score: p.field("score")?.field("total")?.as_u64()?,
-            unaudited: pkg.opt_bool("unaudited")? ?? false,
-            native: pkg.opt_bool("native")? ?? false,
+            id: l.id.clone(),
+            name: l.name.clone(),
+            kind: l.kind.clone(),
+            about: l.about.clone(),
+            install: l.install.clone(),
+            page,
+            md: p.markdown.clone(),
+            score: p.score.total,
+            unaudited: l.unaudited,
+            native: l.native,
         })
     }
     out
@@ -123,6 +121,15 @@ pub fn source_rel(page: str, inner: str) -> Option<str> {
     .Some("$page/$rel")
 }
 
+/// The package `args` names, and where its `path` is in the snapshot `src` and what it is, or the
+/// error for the agent. `what` is the folder or file the tool wants, for the error when it's missing.
+priv fn locate(entries: [Entry], src: str, args: SourceArgs, what: str) -> Result<(Entry, str, std.sys.Stat), str> needs { std.sys.Fs } {
+    let .Some(e) = find_entry(entries, args.package) else { return .Err("No package is called \"${args.package}\". Use search_packages to find its id.") }
+    let .Some(rel) = source_rel(e.page, args.path) else { return .Err("\"${args.path}\" isn't a path in ${e.id}.") }
+    let .Some((at, st)) = source.walk(src, rel) else { return .Err("${e.id} has no $what \"${args.path}\".") }
+    .Ok((e, at, st))
+}
+
 @derive(std.Json, bloody.Args)
 priv struct SearchArgs {
     /// Words to look for in package names and descriptions, such as "csv" or "http client".
@@ -201,28 +208,15 @@ pub layer Index(move entries: Vec<Entry>, move dist: str, move src: str, move ap
             },
             "list_source" => {
                 let args: SourceArgs = call.input<SourceArgs>()?
-                let .Some(e) = find_entry(entries, args.package) else { return bloody.Tool.Result.error("No package is called \"${args.package}\". Use search_packages to find its id.") }
-                let .Some(rel) = source_rel(e.page, args.path) else { return bloody.Tool.Result.error("\"${args.path}\" isn't a path in ${e.id}.") }
-                let .Some((at, st)) = source.walk(src, rel) else { return bloody.Tool.Result.error("${e.id} has no folder \"${args.path}\".") }
+                let (e, at, st) = match locate(entries, src, args, "folder") { .Ok(found) => found, .Err(why) => return bloody.Tool.Result.error(why) }
                 if !(st.kind is .Dir) { return bloody.Tool.Result.error("\"${args.path}\" is a file; use read_source.") }
-                let list = std.sys.Fs.list(at) catch { std.sys.IoError { .. } => return bloody.Tool.Result.error("${e.id} has no folder \"${args.path}\".") }
-                let dirs: Vec<str> = []
-                let files: Vec<str> = []
-                for x in list {
-                    if x.name.starts_with(".") { continue }
-                    if x.kind is .Dir { dirs.push("${x.name}/") } else if x.kind is .File { files.push(x.name.clone()) }
-                }
-                dirs.sort()
-                files.sort()
-                for f in files { dirs.push(f.clone()) }
-                if dirs.is_empty() { return bloody.Tool.Result.text("No source files here.") }
-                bloody.Tool.Result.text("${std.text.join(dirs, "\n")}\n")
+                let (dirs, files) = source.listing(at) catch { std.sys.IoError { .. } => return bloody.Tool.Result.error("${e.id} has no folder \"${args.path}\".") }
+                if dirs.is_empty() && files.is_empty() { return bloody.Tool.Result.text("No source files here.") }
+                bloody.Tool.Result.text(source.listing_text(dirs, files))
             },
             "read_source" => {
                 let args: SourceArgs = call.input<SourceArgs>()?
-                let .Some(e) = find_entry(entries, args.package) else { return bloody.Tool.Result.error("No package is called \"${args.package}\". Use search_packages to find its id.") }
-                let .Some(rel) = source_rel(e.page, args.path) else { return bloody.Tool.Result.error("\"${args.path}\" isn't a path in ${e.id}.") }
-                let .Some((at, st)) = source.walk(src, rel) else { return bloody.Tool.Result.error("${e.id} has no file \"${args.path}\".") }
+                let (e, at, st) = match locate(entries, src, args, "file") { .Ok(found) => found, .Err(why) => return bloody.Tool.Result.error(why) }
                 if !(st.kind is .File) { return bloody.Tool.Result.error("\"${args.path}\" is a folder; use list_source.") }
                 let bytes = std.sys.Fs.read(at) catch { std.sys.IoError { .. } => return bloody.Tool.Result.error("${e.id} has no file \"${args.path}\".") }
                 bloody.Tool.Result.text(std.text.from_utf8_lossy(bytes.view_of()))

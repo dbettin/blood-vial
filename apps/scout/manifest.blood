@@ -88,10 +88,6 @@ priv fn top_level(s: [u8]) -> std.bytes.Bytes {
     out
 }
 
-priv fn is_ident(c: u8) -> bool {
-    (c >= 'a' && c <= 'z') || (c >= 'A' && c <= 'Z') || (c >= '0' && c <= '9') || c == '_'
-}
-
 /// Where the field `key:` starts in `s`, as a whole word, or the length when it isn't there.
 priv fn field_at(s: [u8], key: str) -> u64 {
     let k: [u8] = key
@@ -99,7 +95,7 @@ priv fn field_at(s: [u8], key: str) -> u64 {
     while at + k.len() < s.len() {
         let hit = find_bytes(s, at, k)
         if hit >= s.len() { return s.len() }
-        let before_ok = hit == 0 || !is_ident(s[hit - 1])
+        let before_ok = hit == 0 || !is_name_byte(s[hit - 1])
         let e = hit + k.len()
         while e < s.len() && s[e] == ' ' { e += 1 }
         if before_ok && e < s.len() && s[e] == ':' { return hit }
@@ -154,7 +150,7 @@ priv fn cap_names(s: [u8]) -> Vec<str> {
     while i < s.len() {
         if s[i] == '.' {
             let e = i + 1
-            while e < s.len() && is_ident(s[e]) { e += 1 }
+            while e < s.len() && is_name_byte(s[e]) { e += 1 }
             if e > i + 1 { out.push(std.text.from_utf8_lossy(s[i + 1..e])) }
             i = e
         } else {
@@ -234,7 +230,7 @@ pub fn valid_name(name: str) -> bool {
     if name.is_empty() || name.len() > 128 { return false }
     for i in 0..name.len() {
         let c = name.byte(i)
-        if !(is_ident(c) || c == '-' || c == '.') { return false }
+        if !(is_name_byte(c) || c == '-' || c == '.') { return false }
     }
     true
 }
