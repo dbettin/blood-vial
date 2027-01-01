@@ -31,7 +31,7 @@ pub fn page_sources(kind: str) -> Vec<chrome.SourceFile> {
 }
 
 /// Every kind `page_sources` knows.
-priv const PAGE_KINDS: [str; 6] = ["home", "package", "src", "scoring", "publish", "mcp"]
+priv const PAGE_KINDS: [str; 7] = ["home", "package", "src", "scoring", "publish", "docs", "mcp"]
 
 /// Writes the copies of every file `page_sources` names, read from the repository at `repo`.
 /// A file missing there is left out, and its dialog entry links GitHub only.

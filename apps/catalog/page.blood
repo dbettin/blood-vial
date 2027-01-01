@@ -88,7 +88,7 @@ priv fn side_group(mut v: web.View<()>, icon: str, title: str, current: str, lin
 priv fn side_nav(mut v: web.View<()>, s: Shell, around: Around) {
     let b = s.base
     side_group(mut v, "Packages", "Browse", s.current, [("$b/", "All packages"), ("$b/?kind=blood", "First-party"), ("$b/?kind=community", "Community"), ("$b/?sort=updated", "Recently updated"), ("$b/all.html", "A to Z")], false)
-    side_group(mut v, "Rules and limits", "Publish", s.current, [("$b/scoring.html", "How scores work"), ("$b/publish.html", "Publish a package")], false)
+    side_group(mut v, "Rules and limits", "Publish", s.current, [("$b/scoring.html", "How scores work"), ("$b/publish.html", "Publish a package"), ("$b/docs.html", "Document your package")], false)
     side_group(mut v, "Agents", "Agents", s.current, [("$b/mcp.html", "MCP server"), ("$b/llms.txt", "llms.txt"), ("$b/packages.json", "packages.json")], false)
     let blood: Vec<(str, str)> = [("${around.docs}/", "Docs")]
     for x in ELSEWHERE { blood.push(x.clone()) }
@@ -127,7 +127,7 @@ pub fn shell(s: Shell, f: Files, logo: str, around: Around, body: (mut web.View<
         home: "$b/"
         top: [("$b/", "Packages"), ("$b/scoring.html", "Scores"), ("$b/publish.html", "Publish"), ("$b/mcp.html", "MCP"), ("$d/", "Docs")]
         foot_cols: [
-            ("Vials", [("$b/", "Browse packages"), ("$b/all.html", "A to Z"), ("$b/scoring.html", "How scores work"), ("$b/publish.html", "Publish a package")]),
+            ("Vials", [("$b/", "Browse packages"), ("$b/all.html", "A to Z"), ("$b/scoring.html", "How scores work"), ("$b/publish.html", "Publish a package"), ("$b/docs.html", "Document your package")]),
             ("Agents", [("$b/mcp.html", "MCP server"), ("$b/llms.txt", "llms.txt"), ("$b/packages.json", "packages.json")]),
             ("Blood", [("$d/", "Docs"), (manual.LAB_URL, "Lab"), ("https://vials-docs.blooddocs.dev/", "Vials Docs"), ("https://blood-lang.org", "Official site"), ("https://github.com/anomalyco/blood", "GitHub")]),
         ]
