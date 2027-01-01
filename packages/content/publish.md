@@ -36,7 +36,7 @@ This index looks for repositories in which GitHub's code search finds a `package
 
 Your package's page can carry an API reference like the one Blood's own packages have: every public type and function with its signature, its `///` comment, its example and a link to its line on GitHub. Agents can look items up in it with the index's MCP server.
 
-The index makes these pages only for repositories listed in [`packages/data/api-docs.txt`](https://github.com/dbettin/blood-docs/blob/main/packages/data/api-docs.txt), because it runs `blood map` on your code to read it. Open a pull request that adds your `owner/repo` to that file. From then on, the hourly run rebuilds the reference at the commit it scanned.
+The index makes these pages only for repositories listed in [`packages/data/api-docs.txt`](https://github.com/dbettin/blood-vial/blob/main/packages/data/api-docs.txt), because it runs `blood map` on your code to read it. Open a pull request that adds your `owner/repo` to that file. From then on, the hourly run rebuilds the reference at the commit it scanned.
 
 You can see the same pages before that, on your own machine, with the [`bloodroot`](https://bloodroot.blooddocs.dev) command:
 

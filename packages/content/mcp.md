@@ -6,7 +6,7 @@ description: An agent connected to this server can find a Blood package, read it
 The server and the SDK it's written with are both on GitHub:
 
 <div class="mcp-source">
-<a href="https://github.com/dbettin/blood-docs/tree/main/apps/vials"><b>This server</b><span>dbettin/blood-docs, in apps/vials</span></a>
+<a href="https://github.com/dbettin/blood-vial/tree/main/apps/vials"><b>This server</b><span>dbettin/blood-vial, in apps/vials</span></a>
 <a href="https://github.com/dbettin/bloody-mcp"><b>Bloody MCP</b><span>dbettin/bloody-mcp, the SDK</span></a>
 </div>
 
