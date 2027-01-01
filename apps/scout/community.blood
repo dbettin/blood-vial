@@ -103,14 +103,19 @@ pub fn query_escape(s: str) -> str {
     std.text.from_utf8_lossy(out.view_of())
 }
 
-/// The newest version tag, as `(tag, "")` when it is the scanned commit `oid`, or `("", tag)`
-/// when the default branch has moved past it. Only a tag on the scanned commit installs the code
-/// the site describes.
+/// The highest version tag of `(tag, commit)` pairs, newest first, as `(tag, "")` when it is the
+/// scanned commit `oid`, or `("", tag)` when the default branch has moved past it. Only a tag on
+/// the scanned commit installs the code the site describes. Of tags naming the same version, the
+/// newest wins.
 pub fn pick_tag(tags: [(str, str)], oid: str) -> (str, str) {
+    let best: Option<(semver.Version, str, str)> = .None
     for t in tags {
-        if is_version_tag(t.0) { return if t.1 == oid { (t.0.clone(), "") } else { ("", t.0.clone()) } }
+        let .Some(v) = tag_version(t.0) else { continue }
+        let higher = match best { .Some((b, _, _)) => semver.Version.cmp_precedence(v, b) is .Greater, .None => true }
+        if higher { best = .Some((v, t.0.clone(), t.1.clone())) }
     }
-    ("", "")
+    let .Some((_, tag, commit)) = best else { return ("", "") }
+    if commit == oid { (tag, "") } else { ("", tag) }
 }
 
 /// `owner/repo` from a GitHub URL or `github:owner/repo` reference, or "".
@@ -131,11 +136,12 @@ pub fn github_repo(url: str) -> str {
     "${parts[0]}/$repo"
 }
 
-/// Whether a tag names a version: `v1.2.3`, `0.1` and the like.
-pub fn is_version_tag(t: str) -> bool {
+/// The version a tag names: `v1.2.3` and `1.2.3-rc.1` as SemVer reads them, and `v0.3` as
+/// `0.3.0`. `.None` for any other tag.
+pub fn tag_version(t: str) -> Option<semver.Version> {
     let s = if t.starts_with("v") { t[1..t.len()].clone() } else { t.clone() }
-    if s.is_empty() || !(s.byte(0) >= '0' && s.byte(0) <= '9') { return false }
-    s.contains(".")
+    let text = if s.split(".").len() == 2 { "$s.0" } else { s }
+    .Some(semver.Version.parse(text) catch { semver.Error { .. } => return .None })
 }
 
 priv fn gh(args: [str]) -> str needs { std.sys.Process } fails { Failed } {
