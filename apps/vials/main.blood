@@ -206,11 +206,12 @@ priv fn static_response(dist: str, base: str, target: str, req: http.Request) ->
     if (req.header("accept-encoding") ?? "").contains("gzip") {
         let packed = std.sys.Fs.read("$dist$path.gz") ?? []
         if !packed.is_empty() {
-            return http.Response.bytes(200, move packed).with_content_type(content_type(path)).with_header("content-encoding", "gzip").with_header("vary", "accept-encoding").with_header("cache-control", manual.cache_control(path))
+            return http.Response.bytes(200, move packed).with_content_type(gz_type(path)).with_header("content-encoding", "gzip").with_header("vary", "accept-encoding").with_header("cache-control", manual.cache_control(path))
         }
     }
-    let body = std.sys.Fs.read("$dist$path") catch { std.sys.IoError { .. } => return not_found(dist, base) }
-    http.Response.bytes(200, move body).with_content_type(content_type(path)).with_header("cache-control", manual.cache_control(path))
+    let options = http.FileOptions { cache_control: .Some(manual.cache_control(path)), redirect_trailing_slash: false, symlinks: .WithinRoot }
+    let res = http.serve_file(std.path.OsPath.from_str(dist), path, req, options)
+    if res.status == 404 { not_found(dist, base) } else { res }
 }
 
 /// Records a rating and answers the package's new count and sum.
