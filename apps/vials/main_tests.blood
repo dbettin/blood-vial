@@ -103,12 +103,18 @@ test "BASE must be a plain path, which goes into links as it is" {
     assert listing.base_path("/a/../b") is .None
 }
 
-test "hemopedia's old pages send readers to blood-root's" {
-    assert moved_path("/gh/dbettin/hemopedia/pkg/hemopedia.html") == .Some("/gh/dbettin/blood-root/pkg/bloodroot.html")
-    assert moved_path("/gh/dbettin/hemopedia/pkg/hemopedia/gen.html") == .Some("/gh/dbettin/blood-root/pkg/bloodroot/gen.html")
-    assert moved_path("/src/gh/dbettin/hemopedia/pkg/hemopedia/page.blood") == .Some("/src/gh/dbettin/blood-root/pkg/bloodroot/page.blood")
+test "hemopedia's and Bloodroot's old pages send readers to Vials Docs'" {
+    assert moved_path("/gh/dbettin/hemopedia/pkg/hemopedia.html") == .Some("/gh/dbettin/blood-root/pkg/vials_docs.html")
+    assert moved_path("/gh/dbettin/hemopedia/pkg/hemopedia/gen.html") == .Some("/gh/dbettin/blood-root/pkg/vials_docs/gen.html")
+    assert moved_path("/src/gh/dbettin/hemopedia/pkg/hemopedia/page.blood") == .Some("/src/gh/dbettin/blood-root/pkg/vials_docs/page.blood")
     assert moved_path("/gh/dbettin/hemopedia") == .Some("/gh/dbettin/blood-root")
-    // Another repository whose name starts the same stays put.
+    assert moved_path("/gh/dbettin/blood-root/pkg/bloodroot.html") == .Some("/gh/dbettin/blood-root/pkg/vials_docs.html")
+    assert moved_path("/gh/dbettin/blood-root/pkg/bloodroot/text.md") == .Some("/gh/dbettin/blood-root/pkg/vials_docs/text.md")
+    assert moved_path("/src/gh/dbettin/blood-root/pkg/bloodroot/cli/main.blood") == .Some("/src/gh/dbettin/blood-root/pkg/vials_docs/cli/main.blood")
+    // The new pages, the repository's own page, and names that only start the same stay put.
+    assert moved_path("/gh/dbettin/blood-root/pkg/vials_docs.html") == .None
+    assert moved_path("/gh/dbettin/blood-root") == .None
+    assert moved_path("/gh/dbettin/blood-root/pkg/bloodroots.html") == .None
     assert moved_path("/gh/dbettin/hemopedia-extra/pkg/x.html") == .None
-    assert moved_path("/gh/dbettin/blood-root/pkg/bloodroot.html") == .None
+    assert moved_path("/gh/dbettin/blood-root-extra/pkg/bloodroot.html") == .None
 }

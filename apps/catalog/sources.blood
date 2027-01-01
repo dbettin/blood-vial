@@ -44,7 +44,7 @@ pub fn write_sources(repo: str, dist: str) needs { std.sys.Fs } fails { std.sys.
             if !(std.sys.Fs.exists(from)?) { continue }
             let text = std.sys.Fs.read_text(from)?
             let html = std.bytes.Bytes.with_capacity(text.len() * 3 + 256)
-            bloodroot.text.source_view_into(mut html, text, bloodroot.text.lang_of(x.path), false)
+            vials_docs.text.source_view_into(mut html, text, vials_docs.text.lang_of(x.path), false)
             let at = std.path.join(dist, "source/${x.path}")
             write("$at.html", std.text.from_utf8_lossy(html.view_of()))?
             write("$at.txt", text)?
