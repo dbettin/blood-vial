@@ -134,7 +134,7 @@ priv fn package_markdown(l: listing.Listing, s: listing.Score, body: str) -> str
     out.push_str("\nSource: /src/${listing.page_path(l)}/ (add ?raw for plain text)\n\nHow scores work: /scoring.md\n\n---\n\n")
     out.push_str(body.trim())
     out.push_byte('\n')
-    bloodroot.text.to_text(out)
+    std.text.from_utf8_lossy(out.view_of())
 }
 
 /// A search entry: title, section, URL and text.
@@ -352,7 +352,7 @@ priv fn build(root: str, dist: str, base: str) -> u64 needs { std.sys.Fs, std.sy
     }
     flush(dist, mut batch)?
     search.push_byte(']')
-    write_packed(std.path.join(dist, "assets/search.json"), bloodroot.text.to_text(search))?
+    write_packed(std.path.join(dist, "assets/search.json"), std.text.from_utf8_lossy(search.view_of()))?
 
     let api_search = std.bytes.Bytes.new()
     api_search.push_byte('[')
@@ -361,7 +361,7 @@ priv fn build(root: str, dist: str, base: str) -> u64 needs { std.sys.Fs, std.sy
         push_entry(mut api_search, i == 0, name, "${name[0..name.find(".") ?? name.len()]} API", url, text)
     }
     api_search.push_byte(']')
-    write_packed(std.path.join(dist, "assets/search-items.json"), bloodroot.text.to_text(api_search))?
+    write_packed(std.path.join(dist, "assets/search-items.json"), std.text.from_utf8_lossy(api_search.view_of()))?
 
     let made = std.time.format_rfc3339(std.sys.Clock.wall())
     let catalog = Catalog { note: UNOFFICIAL, blood: listing.BLOOD_VERSION, made: made.clone(), scanned: scanned.clone(), packages: published }
@@ -380,11 +380,11 @@ priv fn build(root: str, dist: str, base: str) -> u64 needs { std.sys.Fs, std.sy
         rows.push_str(cards[i].3)
     }
     rows.push_byte(']')
-    write_packed(std.path.join(dist, "assets/cards.json"), bloodroot.text.to_text(rows))?
+    write_packed(std.path.join(dist, "assets/cards.json"), std.text.from_utf8_lossy(rows.view_of()))?
     let home = read_text(std.path.join(root, "home.html"))?
     let cats = std.bytes.Bytes.new()
     for c in categories { cats.push_str("<option>${html.escape_text(c)}</option>") }
-    let body = home.replace("{{OWN_COUNT}}", "${own.len()}").replace("{{COMMUNITY_COUNT}}", "${community.len()}").replace("{{TOTAL}}", "${all.len()}").replace("{{BLOOD}}", listing.BLOOD_VERSION).replace("{{UPDATED}}", if updated == "" { "" } else { "<p class=\"hero-note scanned\">Last scanned from GitHub $updated.</p>" }).replace("{{CATEGORIES}}", bloodroot.text.to_text(cats)).replace("{{CARDS}}", bloodroot.text.to_text(first_cards))
+    let body = home.replace("{{OWN_COUNT}}", "${own.len()}").replace("{{COMMUNITY_COUNT}}", "${community.len()}").replace("{{TOTAL}}", "${all.len()}").replace("{{BLOOD}}", listing.BLOOD_VERSION).replace("{{UPDATED}}", if updated == "" { "" } else { "<p class=\"hero-note scanned\">Last scanned from GitHub $updated.</p>" }).replace("{{CATEGORIES}}", std.text.from_utf8_lossy(cats.view_of())).replace("{{CARDS}}", std.text.from_utf8_lossy(first_cards.view_of()))
     let description = "Search and compare packages for the Blood language: Blood's own and community ones from GitHub, each with a score worked out from its source."
     ws.add_html("/", shell(Shell { path: "/", current: "$base/", title: "Blood Vials: the Blood package browser (unofficial)", description, body_class: "home", base: base.clone(), updated: updated.clone(), sources: page_sources("home") }, files, logo, around) { v => raw(mut v, body) })
 
@@ -401,8 +401,8 @@ priv fn build(root: str, dist: str, base: str) -> u64 needs { std.sys.Fs, std.sy
     }
     az.push_str("</ul>")
     map.push_str("</urlset>\n")
-    ws.add_html("/all.html", shell(Shell { path: "/all.html", current: "$base/all.html", title: "Every package, A to Z · Blood Vials", description: "Every Blood package in Vials, by name.", body_class: "prose", base: base.clone(), updated: updated.clone(), sources: page_sources("home") }, files, logo, around) { v => main_html(mut v, bloodroot.text.to_text(az), []) })
-    write_packed(std.path.join(dist, "sitemap.xml"), bloodroot.text.to_text(map))?
+    ws.add_html("/all.html", shell(Shell { path: "/all.html", current: "$base/all.html", title: "Every package, A to Z · Blood Vials", description: "Every Blood package in Vials, by name.", body_class: "prose", base: base.clone(), updated: updated.clone(), sources: page_sources("home") }, files, logo, around) { v => main_html(mut v, std.text.from_utf8_lossy(az.view_of()), []) })
+    write_packed(std.path.join(dist, "sitemap.xml"), std.text.from_utf8_lossy(map.view_of()))?
     write(std.path.join(dist, "robots.txt"), "User-agent: *\nAllow: /\nSitemap: $PUBLIC/sitemap.xml\n")?
 
     // The server fills this in for source pages.
@@ -422,7 +422,7 @@ priv fn build(root: str, dist: str, base: str) -> u64 needs { std.sys.Fs, std.sy
     llms.push_str("Data: [$base/packages.json]($base/packages.json) has every package, its facts and its score.\n\n")
     llms.push_str("MCP: an MCP server (protocol 2026-07-28, Streamable HTTP) answers at $base/mcp on this site, with the tools search_packages, get_package, list_source and read_source.\n\n")
     llms.push_str("## Blood's own packages (v${listing.BLOOD_VERSION})\n\n${std.text.join(llms_own, "\n")}\n\n## Community packages\n\n${std.text.join(llms_community, "\n")}\n\n## Optional\n\n- [How scores work]($base/scoring.md)\n- [Publish a package]($base/publish.md)\n- [MCP server]($base/mcp.md): how to connect an agent to Vials\n")
-    write(std.path.join(dist, "llms.txt"), bloodroot.text.to_text(llms))?
+    write(std.path.join(dist, "llms.txt"), std.text.from_utf8_lossy(llms.view_of()))?
     write_sources(repo_of(root), dist)?
     flush(dist, mut ws)?
     n
@@ -444,7 +444,7 @@ pub fn fix_relative(html: str, l: listing.Listing) -> str {
         at = v
     }
     out.push_str(html[at..html.len()])
-    bloodroot.text.to_text(out)
+    std.text.from_utf8_lossy(out.view_of())
 }
 
 /// Where the docs are: `$DOCS_URL`, or the site above `BASE`, or the public docs.

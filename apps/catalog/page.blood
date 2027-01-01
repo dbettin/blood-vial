@@ -157,7 +157,7 @@ pub fn score_parts() -> str {
         i += 1
     }
     out.push_str("</ol><figcaption>$total points in all. Each part is as wide as the points it can earn.</figcaption></figure>")
-    bloodroot.text.to_text(out)
+    std.text.from_utf8_lossy(out.view_of())
 }
 
 /// A scan time such as `2026-12-24T20:50:47.12Z` as a `<time>` reading `2026-12-24 20:50 UTC`,
@@ -188,7 +188,7 @@ pub fn flags(l: listing.Listing) -> str {
     if l.unaudited { out.push_str("<span class=\"tag warn\" title=\"Is or builds on Blood's unaudited cryptography or TLS\">unaudited crypto</span>") }
     if l.native { out.push_str("<span class=\"tag\" title=\"Links C code\">C code</span>") }
     if l.program { out.push_str("<span class=\"tag\" title=\"Has an entry point, so it builds a program\">app</span>") }
-    bloodroot.text.to_text(out)
+    std.text.from_utf8_lossy(out.view_of())
 }
 
 /// A card's facts as one row of assets/cards.json, from which pkgs.js draws the cards the page
@@ -211,7 +211,7 @@ pub fn card_row(base: str, l: listing.Listing, s: listing.Score) -> str {
     out.push_byte(',')
     std.json.push_str_bytes(mut out, href_of(base, l))
     out.push_byte(']')
-    bloodroot.text.to_text(out)
+    std.text.from_utf8_lossy(out.view_of())
 }
 
 /// What a card's `data-flags` lists, such as " early caps".
@@ -256,7 +256,7 @@ pub fn card(base: str, l: listing.Listing, s: listing.Score) -> str {
     }
     if l.kind == "community" && l.stars > 0 { out.push_str("<span class=\"tag star\" title=\"GitHub stars\">★ ${l.stars}</span>") }
     out.push_str("<span class=\"tag rated\" data-rating hidden></span></span></span></a></li>\n")
-    bloodroot.text.to_text(out)
+    std.text.from_utf8_lossy(out.view_of())
 }
 
 priv fn fact(mut out: std.bytes.Bytes, label: str, html: str) {
@@ -374,7 +374,7 @@ pub fn package_head(base: str, l: listing.Listing, s: listing.Score, md: str, pa
     fact(mut out, "Size", "${l.files} files, ${l.lines} lines, ${l.items} public items")
     fact(mut out, "For agents", "<a href=\"$MCP_SETUP\">Vials' MCP server</a> reads its page with <code>get_package</code> and its source with <code>read_source</code>, given <code>${html.escape_text(l.id)}</code>.${if has_api && l.kind == "community" { " <code>search_api</code> and <code>lookup_api</code> find its items." } else { "" }}")
     out.push_str("</tbody></table></div>\n")
-    bloodroot.text.to_text(out)
+    std.text.from_utf8_lossy(out.view_of())
 }
 
 /// The score's lines as a table, for the end of a package page.
@@ -385,5 +385,5 @@ pub fn score_table(base: str, s: listing.Score) -> str {
         out.push_str("<tr><td>${html.escape_text(p.label)}</td><td class=\"pts\"><span class=\"bar\" style=\"--w:${p.got * 100 / p.max}\"></span>${p.got}/${p.max}</td><td>${html.escape_text(p.detail)}</td></tr>")
     }
     out.push_str("</tbody></table></div>\n")
-    bloodroot.text.to_text(out)
+    std.text.from_utf8_lossy(out.view_of())
 }

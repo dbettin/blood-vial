@@ -88,19 +88,9 @@ pub struct RepoFacts {
 
 /// `s` percent-encoded for a query string.
 pub fn query_escape(s: str) -> str {
-    let out = std.bytes.Bytes.new()
-    let hex: [u8] = b"0123456789ABCDEF"
-    for i in 0..s.len() {
-        let c = s.byte(i)
-        if (c >= 'a' && c <= 'z') || (c >= 'A' && c <= 'Z') || (c >= '0' && c <= '9') || c == '-' || c == '_' || c == '.' {
-            out.push_byte(c)
-        } else {
-            out.push_byte('%')
-            out.push_byte(hex[(c >> 4).to_u64()])
-            out.push_byte(hex[(c & 15).to_u64()])
-        }
-    }
-    std.text.from_utf8_lossy(out.view_of())
+    let out = ""
+    std.url.encode_component(mut out, s)
+    out
 }
 
 /// The highest version tag of `(tag, commit)` pairs, newest first, as `(tag, "")` when it is the
