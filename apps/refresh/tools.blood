@@ -4,12 +4,14 @@ namespace refresh.build
 
 /// `blood run refresh.build.main -- [SITE_ROOT [OUT_DIR]]`
 pub fn main() -> u8 needs { std.sys.Fs, std.sys.Stdio, std.sys.Env, std.sys.Clock } {
-    catalog.run(std.os.args())
+    let args = cli.try_parse_env_as<catalog.Args>("catalog", "") catch { u => return cli.report(u) }
+    catalog.run(args)
 }
 
 namespace refresh.gen
 
 /// `blood run refresh.gen.main -- blood ROOT CHECKOUT` or `-- community ROOT CACHE`
 pub fn main() -> u8 needs { std.sys.Fs, std.sys.Stdio, std.sys.Env, std.sys.Process, std.sys.Clock } {
-    scout.run(std.os.args())
+    let command = cli.try_parse_env_as<scout.Command>("scout", "") catch { u => return cli.report(u) }
+    scout.run(command)
 }

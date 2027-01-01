@@ -5,7 +5,38 @@ namespace scout
 // into CACHE and scans them. ROOT is the site folder; both write into ROOT/data. `source ROOT OUT
 // CHECKOUT CACHE` copies every listed package's files into OUT for the source browser.
 
-priv const USAGE: str = "usage: scout blood ROOT CHECKOUT | community ROOT CACHE [--only owner/repo] | source ROOT OUT CHECKOUT CACHE\n"
+/// Gathers the Vials site's data into ROOT/data.
+@derive(cli.Command)
+@cli.Command(name: "scout")
+pub enum Command {
+    /// Lists Blood's own packages from a checkout of its repository at the release tag.
+    Blood {
+        @cli.Command(positional: true, value_name: "ROOT", help: "The site folder")
+        root: str,
+        @cli.Command(positional: true, value_name: "CHECKOUT", help: "Blood's repository at the release tag")
+        checkout: str,
+    },
+    /// Finds packages on GitHub, clones them into CACHE and scans them.
+    Community {
+        @cli.Command(positional: true, value_name: "ROOT", help: "The site folder")
+        root: str,
+        @cli.Command(positional: true, value_name: "CACHE", help: "Where the clones are kept")
+        cache: str,
+        @cli.Command(value_name: "OWNER/REPO", help: "Scan only this repository")
+        only: Option<str>,
+    },
+    /// Copies every listed package's files into OUT for the source browser.
+    Source {
+        @cli.Command(positional: true, value_name: "ROOT", help: "The site folder")
+        root: str,
+        @cli.Command(positional: true, value_name: "OUT", help: "Where the copies go")
+        out: str,
+        @cli.Command(positional: true, value_name: "CHECKOUT", help: "Blood's repository at the release tag")
+        checkout: str,
+        @cli.Command(positional: true, value_name: "CACHE", help: "Where the clones are kept")
+        cache: str,
+    },
+}
 
 /// A command failed or printed something the generator can't read.
 @derive(std.Show)
@@ -43,23 +74,12 @@ pub fn write_listings(path: str, all: listing.Listings) needs { std.sys.Fs } fai
     write(path, "${std.json.format_pretty(std.json.encode(all))?}\n")?
 }
 
-pub fn run(args: [str]) -> u8 needs { std.sys.Fs, std.sys.Stdio, std.sys.Env, std.sys.Process, std.sys.Clock } {
-    if args.len() < 3 {
-        std.sys.Stdio.eprintln(USAGE)
-        return 2
-    }
-    let what = args[0].clone()
-    let root = args[1].clone()
+pub fn run(command: Command) -> u8 needs { std.sys.Fs, std.sys.Stdio, std.sys.Env, std.sys.Process, std.sys.Clock } {
     try {
-        let said = if what == "blood" && args.len() == 3 {
-            gen_blood(root, args[2])?
-        } else if what == "community" && (args.len() == 3 || (args.len() == 5 && args[3] == "--only")) {
-            gen_community(root, args[2], if args.len() == 5 { args[4].clone() } else { "" })?
-        } else if what == "source" && args.len() == 5 {
-            gen_source(root, args[2], args[3], args[4])?
-        } else {
-            std.sys.Stdio.eprintln(USAGE)
-            return 2
+        let said = match command {
+            .Blood { root, checkout } => gen_blood(root, checkout)?,
+            .Community { root, cache, only } => gen_community(root, cache, only.clone() ?? "")?,
+            .Source { root, out, checkout, cache } => gen_source(root, out, checkout, cache)?,
         }
         std.sys.Stdio.write_out("$said\n")?
         0
