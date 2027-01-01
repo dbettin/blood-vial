@@ -117,6 +117,14 @@ test "only paths under the base are served, with the base taken off" {
     assert under_base("/p/csv.html", "") == .Some("/p/csv.html")
 }
 
+test "a package's page path comes from its listing when its page is under the base" {
+    let own = Published { url: "/packages/p/csv.html", markdown: "/packages/p/csv.md", score: listing.Score { total: 0, parts: [] }, package: listing.Listing { id: "csv", kind: "blood", name: "csv", repo: "anomalyco/blood" } }
+    let other = Published { url: "/packages/gh/a/b.html", markdown: "", score: listing.Score { total: 0, parts: [] }, package: listing.Listing { id: "a/b", kind: "community", name: "b", repo: "a/b" } }
+    assert page_of(own, "/packages") == .Some("p/csv")
+    assert page_of(other, "/packages") == .Some("gh/a/b")
+    assert page_of(own, "") is .None
+}
+
 test "BASE must be a plain path, which goes into links as it is" {
     assert listing.base_path("/packages/") == .Some("/packages")
     assert listing.base_path("") == .Some("")

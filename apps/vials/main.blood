@@ -170,11 +170,40 @@ pub fn load_book(path: str) -> Map<str, u64> needs { std.sys.Fs } fails { std.sy
     book
 }
 
-/// The ids in the built site's packages.json.
-pub fn load_ids(dist: str) -> Set<str> needs { std.sys.Fs } fails { std.sys.IoError, std.Malformed, std.json.Bad } {
+/// One package as the built site's packages.json lists it.
+@derive(std.Json)
+pub struct Published {
+    /// The package's page, such as `/packages/p/csv.html`.
+    pub url: str
+    /// Its Markdown twin, such as `/packages/p/csv.md`.
+    pub markdown: str
+    pub score: listing.Score
+    pub package: listing.Listing
+}
+
+/// The part of packages.json the server reads.
+@derive(std.Json)
+pub struct Catalog {
+    pub packages: Vec<Published>
+}
+
+/// The packages in the built site's packages.json, in its order.
+pub fn load_packages(dist: str) -> Vec<Published> needs { std.sys.Fs } fails { std.sys.IoError, std.Malformed, std.json.Bad } {
+    let all: Catalog = std.json.decode(std.sys.Fs.read_text(std.path.join(dist, "packages.json"))?)?
+    all.packages
+}
+
+/// A package's page path, such as `p/csv`, or `.None` when its page isn't under `base`, as on a
+/// site built with another BASE.
+pub fn page_of(p: Published, base: str) -> Option<str> {
+    let page = listing.page_path(p.package)
+    if p.url == "$base/$page.html" { .Some(page) } else { .None }
+}
+
+/// The ids of every package the site lists.
+pub fn package_ids(pkgs: [Published]) -> Set<str> {
     let ids: Set<str> = Set.new()
-    let ps = std.json.Cursor.new(std.sys.Fs.read_text(std.path.join(dist, "packages.json"))?).field("packages")?
-    while ps.next_elem()? is .Some(p) { let _ = ids.insert(p.field("package")?.field("id")?.as_str()?) }
+    for p in pkgs { let _ = ids.insert(p.package.id.clone()) }
     ids
 }
 
@@ -331,7 +360,7 @@ pub fn run(args: Args) -> u8 needs { std.sys.Host } {
         std.sys.Stdio.eprintln("vials: BASE must be a path such as /packages")
         return 2
     }
-    let loaded = try { (load_ids(dist)?, load_book(store)?, load_src(dist, base)?, std.sys.Fs.read_text(std.path.join(dist, "_shell.html"))?, load_entries(dist, base)?, load_api(dist)?) } catch {
+    let loaded = try { (load_packages(dist)?, load_book(store)?, std.sys.Fs.read_text(std.path.join(dist, "_shell.html"))?, load_api(dist)?) } catch {
         std.sys.IoError { kind, path } => {
             std.sys.Stdio.eprintln("vials: cannot read $path (${std.text.show(kind)}); build the site first")
             return 1
@@ -345,7 +374,10 @@ pub fn run(args: Args) -> u8 needs { std.sys.Host } {
             return 1
         }
     }
-    let (ids, book, pkgs, shell, entries, api) = loaded
+    let (published, book, shell, api) = loaded
+    let ids = package_ids(published)
+    let pkgs = source_trees(published, base)
+    let entries = entries_of(published, base)
     let limit = std.num.parse_u64(std.sys.Env.var("RATE_LIMIT") ?? "") ?? DEFAULT_LIMIT
     let window = std.num.parse_u64(std.sys.Env.var("RATE_WINDOW") ?? "") ?? DEFAULT_WINDOW
     // The MCP endpoint refuses Host names and browser origins other than loopback and these,
