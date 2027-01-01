@@ -24,37 +24,6 @@ priv const DEFAULT_WINDOW: u64 = 3600
 /// At most this many clients are tracked in a window; past it, a new client waits for the next one.
 priv const MAX_TRACKED: u64 = 10000
 
-/// One person's rating of one package.
-@derive(std.Json)
-pub struct Vote {
-    pub id: str
-    pub voter: str
-    pub stars: u64
-}
-
-@derive(std.Json)
-pub struct Votes {
-    pub votes: Vec<Vote>
-}
-
-/// What POST /api/rate sends.
-@derive(std.Json)
-pub struct Rate {
-    pub id: str
-    pub stars: u64
-    pub voter: str
-}
-
-/// A browser's id: 16 to 64 lower-case letters and digits.
-pub fn valid_voter(v: str) -> bool {
-    if v.len() < 16 || v.len() > 64 { return false }
-    for i in 0..v.len() {
-        let c = v.byte(i)
-        if !((c >= 'a' && c <= 'z') || (c >= '0' && c <= '9')) { return false }
-    }
-    true
-}
-
 /// Who a request is for the rate limit: the last address in X-Forwarded-For, or "direct" when
 /// nothing forwarded it.
 pub fn client_key(forwarded: Option<str>) -> str {
@@ -99,75 +68,6 @@ pub fn take_hit(mut t: Throttle, key: str, now: u64) -> u64 {
     }
     // A used-up bucket at a zero rate answers ExceedsBurst, as does a limit of 0.
     if decision.is_allowed() { 0 } else { wait }
-}
-
-/// Checks a rating against the packages the site lists; the error text when it's refused.
-pub fn check_rate(r: Rate, ids: Set<str>) -> Option<str> {
-    if !ids.contains(r.id) { return .Some("no such package") }
-    if r.stars < 1 || r.stars > 5 { return .Some("stars must be 1 to 5") }
-    if !valid_voter(r.voter) { return .Some("bad voter id") }
-    .None
-}
-
-// Ratings are kept in a map by package and voter, keyed `ID\tVOTER`.
-
-/// Every rated package's count and sum, as JSON, in key order so the output is stable.
-pub fn totals_json(book: Map<str, u64>) -> str {
-    let totals: Map<str, (u64, u64)> = Map.new()
-    for (key, stars) in book.entries() {
-        let tab = key.find("\t") ?? key.len()
-        let id = key[0..tab].clone()
-        let (n, sum) = totals.lookup(id.clone()) ?? (0, 0)
-        totals.insert(id, (n + 1, sum + stars))
-    }
-    let ids = totals.keys()
-    ids.sort()
-    let out = std.bytes.Bytes.new()
-    out.push_byte('{')
-    for i in 0..ids.len() {
-        if i > 0 { out.push_byte(',') }
-        let (n, sum) = totals.lookup(ids[i].clone()) ?? (0, 0)
-        std.json.push_str(mut out, ids[i])
-        out.push_str(":{\"n\":$n,\"sum\":$sum}")
-    }
-    out.push_byte('}')
-    std.text.from_utf8_lossy(out.view_of())
-}
-
-/// One package's count and sum, as JSON.
-pub fn one_json(book: Map<str, u64>, id: str) -> str {
-    let n: u64 = 0
-    let sum: u64 = 0
-    let prefix = "$id\t"
-    for (key, stars) in book.entries() {
-        if key.starts_with(prefix) {
-            n += 1
-            sum += stars
-        }
-    }
-    "{\"n\":$n,\"sum\":$sum}"
-}
-
-/// The votes file's text for `book`.
-pub fn book_json(book: Map<str, u64>) -> str {
-    let votes: Vec<Vote> = []
-    let keys = book.keys()
-    keys.sort()
-    for key in keys {
-        let tab = key.find("\t") ?? key.len()
-        if tab >= key.len() { continue }
-        votes.push(Vote { id: key[0..tab].clone(), voter: key[tab + 1..key.len()].clone(), stars: book.lookup(key.clone()) ?? 0 })
-    }
-    std.json.encode(Votes { votes })
-}
-
-/// The votes in `path`, or none when there's no file yet.
-pub fn load_book(path: str) -> Map<str, u64> needs { std.sys.Fs } fails { std.sys.IoError, std.Malformed, std.json.Bad } {
-    let book: Map<str, u64> = Map.new()
-    if !(std.sys.Fs.exists(path)?) { return book }
-    let all: Votes = std.json.decode(std.sys.Fs.read_text(path)?)?
-    for v in all.votes { book.insert("${v.id}\t${v.voter}", v.stars) }
-    book
 }
 
 /// One package as the built site's packages.json lists it.
@@ -243,17 +143,9 @@ priv fn static_response(dist: str, base: str, target: str, req: http.Request) ->
     if res.status == 404 { not_found(dist, base) } else { res }
 }
 
-/// Records a rating and answers the package's new count and sum.
-pub fn rate(body: [u8], ids: Set<str>, mut book: Map<str, u64>) -> (u16, str) {
-    let r: Rate = std.json.decode(std.text.from_utf8_lossy(body)) catch { std.json.Bad { .. } => return (400, "{\"error\":\"expected {id, stars, voter}\"}") }
-    if check_rate(r, ids) is .Some(why) { return (400, "{\"error\":\"$why\"}") }
-    book.insert("${r.id}\t${r.voter}", r.stars)
-    (200, one_json(book, r.id))
-}
-
 /// The site, GET /api/ratings and POST /api/rate, wrapped around the MCP endpoint, which gets
 /// /mcp and the streams it starts.
-pub layer Site(move base: str, move dist: str, move src: str, move view: source.Options, move pkgs: Map<str, source.Tree>, move store: str, move ids: Set<str>, move book: std.sync.Shared<std.sync.Mutex<Map<str, u64>>>, move throttle: std.sync.Shared<std.sync.Mutex<Throttle>>): http.Exchange needs { http.Exchange, std.sys.Fs, std.sys.Clock } {
+pub layer Site(move base: str, move dist: str, move src: str, move view: source.Options, move pkgs: Map<str, source.Tree>, move ratings: std.sync.Shared<std.sync.Mutex<Ratings>>, move throttle: std.sync.Shared<std.sync.Mutex<Throttle>>): http.Exchange needs { http.Exchange, std.sys.Fs, std.sys.Clock } {
     fn routes(mut b: http.RouterBuilder) fails { http.RouteConflict } {
         http.Exchange.routes(mut b)?
         b.add(.Post, "$base/api/rate", ROUTE_RATE)?
@@ -277,7 +169,7 @@ pub layer Site(move base: str, move dist: str, move src: str, move view: source.
         // The builder's page template isn't a page.
         if path.starts_with("/_") { return .Reply(not_found(dist, base)) }
         if path == "/api/ratings" {
-            return .Reply(json_reply(200, std.sync.Shared.with_mutex(book, { b => totals_json(b) })))
+            return .Reply(json_reply(200, std.sync.Shared.with_mutex(ratings, { r => r.totals_json() })))
         }
         if path == "/api/rate" {
             if !(req.method() is .Post) { return .Reply(json_reply(405, "{\"error\":\"POST a rating\"}")) }
@@ -287,16 +179,7 @@ pub layer Site(move base: str, move dist: str, move src: str, move view: source.
             if wait > 0 {
                 return .Reply(json_reply(429, "{\"error\":\"too many ratings, try again later\",\"retry_after\":$wait}").with_header("retry-after", "$wait"))
             }
-            let posted = req.body_bytes()
-            let (status, text, saved) = std.sync.Shared.with_mutex(book, { mut b =>
-                let (s, t) = rate(posted, ids, mut b)
-                (s, t, if s == 200 { book_json(b) } else { "" })
-            })
-            if saved != "" {
-                std.sys.Fs.write_atomic(store, std.bytes.of_str(saved)) catch {
-                    std.sys.IoError { .. } => return .Reply(json_reply(500, "{\"error\":\"could not save\"}"))
-                }
-            }
+            let (status, text) = post_vote(ratings, req.body_bytes())
             return .Reply(json_reply(status, text))
         }
         .Reply(static_response(dist, base, path, req).with_header("access-control-allow-origin", "*"))
@@ -360,7 +243,11 @@ pub fn run(args: Args) -> u8 needs { std.sys.Host } {
         std.sys.Stdio.eprintln("vials: BASE must be a path such as /packages")
         return 2
     }
-    let loaded = try { (load_packages(dist)?, load_book(store)?, std.sys.Fs.read_text(std.path.join(dist, "_shell.html"))?, load_api(dist)?) } catch {
+    let loaded = try {
+        let published = load_packages(dist)?
+        let ratings = Ratings.load(package_ids(published), store)?
+        (published, ratings, std.sys.Fs.read_text(std.path.join(dist, "_shell.html"))?, load_api(dist)?)
+    } catch {
         std.sys.IoError { kind, path } => {
             std.sys.Stdio.eprintln("vials: cannot read $path (${std.text.show(kind)}); build the site first")
             return 1
@@ -374,8 +261,7 @@ pub fn run(args: Args) -> u8 needs { std.sys.Host } {
             return 1
         }
     }
-    let (published, book, shell, api) = loaded
-    let ids = package_ids(published)
+    let (published, ratings, shell, api) = loaded
     let pkgs = source_trees(published, base)
     let entries = entries_of(published, base)
     let limit = std.num.parse_u64(std.sys.Env.var("RATE_LIMIT") ?? "") ?? DEFAULT_LIMIT
@@ -402,7 +288,7 @@ pub fn run(args: Args) -> u8 needs { std.sys.Host } {
         let signals = std.sys.Signals.open([.Int, .Term])?
         defer signals.close() ?? ()
         let config = http.ServerConfig { addr: http.ANY_ADDR, port, config: http.Config { max_body: MAX_BODY } }
-        let hello = "vials: serving $dist on :$port, ${ids.len()} packages, source in $src, ratings in $store, at most $limit per client per ${window}s, under $base/, MCP at $base$MCP_PATH"
+        let hello = "vials: serving $dist on :$port, ${ratings.count()} packages, source in $src, ratings in $store, at most $limit per client per ${window}s, under $base/, MCP at $base$MCP_PATH"
         provide {
             http.SseHub.Memory(http.SseHubConfig {}),
             http.WorkerLane.None,
@@ -415,7 +301,7 @@ pub fn run(args: Args) -> u8 needs { std.sys.Host } {
             bloody.http.Listeners.Local,
             bloody.http.Runner.Pool,
             bloody.http.Endpoint(mcp_options),
-            Site(base.clone(), move dist, move src, source.Options { prefix: "$base/src/", shell: move shell, title_suffix: " · Blood Vials" }, move pkgs, move store, move ids, std.sync.Shared.new_mutex(move book), std.sync.Shared.new_mutex(move throttle)) } {
+            Site(base.clone(), move dist, move src, source.Options { prefix: "$base/src/", shell: move shell, title_suffix: " · Blood Vials" }, move pkgs, std.sync.Shared.new_mutex(move ratings), std.sync.Shared.new_mutex(move throttle)) } {
             try {
                 let (srv, handle) = http.BoundServer.bind(config)?
                 handle.release()

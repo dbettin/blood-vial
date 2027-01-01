@@ -1,0 +1,42 @@
+namespace vials
+
+priv fn csv_only() -> Ratings {
+    let ids: Set<str> = Set.new()
+    let _ = ids.insert("csv")
+    Ratings.empty(move ids, "ratings.json")
+}
+
+test "a voter's second rating replaces the first" {
+    let r = csv_only()
+    assert r.rate(b"{\"id\":\"csv\",\"stars\":4,\"voter\":\"aaaaaaaaaaaaaaaa\"}") == (200, "{\"n\":1,\"sum\":4}")
+    assert r.rate(b"{\"id\":\"csv\",\"stars\":2,\"voter\":\"aaaaaaaaaaaaaaaa\"}") == (200, "{\"n\":1,\"sum\":2}")
+    assert r.rate(b"{\"id\":\"csv\",\"stars\":5,\"voter\":\"bbbbbbbbbbbbbbbb\"}") == (200, "{\"n\":2,\"sum\":7}")
+    assert r.totals_json() == "{\"csv\":{\"n\":2,\"sum\":7}}"
+}
+
+test "ratings outside the rules are refused and not kept" {
+    let r = csv_only()
+    assert r.rate(b"{\"id\":\"nope\",\"stars\":3,\"voter\":\"aaaaaaaaaaaaaaaa\"}").0 == 400
+    assert r.rate(b"{\"id\":\"csv\",\"stars\":0,\"voter\":\"aaaaaaaaaaaaaaaa\"}").0 == 400
+    assert r.rate(b"{\"id\":\"csv\",\"stars\":6,\"voter\":\"aaaaaaaaaaaaaaaa\"}").0 == 400
+    assert r.rate(b"{\"id\":\"csv\",\"stars\":3,\"voter\":\"AAAAAAAAAAAAAAAA\"}").0 == 400
+    assert r.rate(b"{\"id\":\"csv\",\"stars\":3,\"voter\":\"short\"}").0 == 400
+    assert r.rate(b"not json").0 == 400
+    assert r.totals_json() == "{}"
+}
+
+/// A votes file as the server wrote it when it kept votes by `ID\tVOTER` keys: packages whose ids
+/// start alike, a path id, and three voters on one package.
+priv const OLD_FILE: str = "{\"votes\":[{\"id\":\"a\",\"voter\":\"cccccccccccccccc\",\"stars\":5},{\"id\":\"a/b/c\",\"voter\":\"aaaaaaaaaaaaaaaa\",\"stars\":1},{\"id\":\"csv\",\"voter\":\"0000000000000000\",\"stars\":1},{\"id\":\"csv\",\"voter\":\"aaaaaaaaaaaaaaaa\",\"stars\":4},{\"id\":\"csv\",\"voter\":\"bbbbbbbbbbbbbbbb\",\"stars\":5},{\"id\":\"csv-x\",\"voter\":\"aaaaaaaaaaaaaaaa\",\"stars\":2},{\"id\":\"csvkit\",\"voter\":\"bbbbbbbbbbbbbbbb\",\"stars\":3}]}"
+
+test "an existing votes file loads and is written back byte for byte, with the same totals" {
+    provide { std.sys.Host } {
+        let tmp = std.r#test.TempDir.new()?
+        defer tmp.close_quiet()
+        let store = tmp.join("ratings.json")?
+        std.sys.write_text(store, OLD_FILE)?
+        let r = Ratings.load(Set.new(), store)?
+        assert r.file_json() == OLD_FILE
+        assert r.totals_json() == "{\"a\":{\"n\":1,\"sum\":5},\"a/b/c\":{\"n\":1,\"sum\":1},\"csv\":{\"n\":3,\"sum\":10},\"csv-x\":{\"n\":1,\"sum\":2},\"csvkit\":{\"n\":1,\"sum\":3}}"
+    }
+}
