@@ -56,7 +56,7 @@ pub fn package_repo_url(l: listing.Listing) -> str {
 }
 
 /// Blood's other sites, which open in a new tab.
-priv const ELSEWHERE: [(str, str); 3] = [(manual.LAB_URL, "Lab"), (manual.TOUR_URL, "Tour"), ("https://bloodroot.blooddocs.dev/", "Bloodroot")]
+priv const ELSEWHERE: [(str, str); 3] = [(manual.LAB_URL, "Lab"), (manual.TOUR_URL, "Tour"), ("https://vials-docs.blooddocs.dev/", "Vials Docs")]
 
 /// A sidebar group: its icon and title, then its links, one marked when it is `current`.
 priv fn side_group(mut v: web.View<()>, icon: str, title: str, current: str, links: [(str, str)], grid: bool) {
@@ -88,7 +88,7 @@ priv fn side_group(mut v: web.View<()>, icon: str, title: str, current: str, lin
 priv fn side_nav(mut v: web.View<()>, s: Shell, around: Around) {
     let b = s.base
     side_group(mut v, "Packages", "Browse", s.current, [("$b/", "All packages"), ("$b/?kind=blood", "First-party"), ("$b/?kind=community", "Community"), ("$b/?sort=updated", "Recently updated"), ("$b/all.html", "A to Z")], false)
-    side_group(mut v, "Rules and limits", "Publish", s.current, [("$b/scoring.html", "How scores work"), ("$b/publish.html", "Publish a package")], false)
+    side_group(mut v, "Rules and limits", "Publish", s.current, [("$b/scoring.html", "How scores work"), ("$b/publish.html", "Publish a package"), ("$b/docs.html", "Document your package")], false)
     side_group(mut v, "Agents", "Agents", s.current, [("$b/mcp.html", "MCP server"), ("$b/llms.txt", "llms.txt"), ("$b/packages.json", "packages.json")], false)
     let blood: Vec<(str, str)> = [("${around.docs}/", "Docs")]
     for x in ELSEWHERE { blood.push(x.clone()) }
@@ -127,9 +127,9 @@ pub fn shell(s: Shell, f: Files, logo: str, around: Around, body: (mut web.View<
         home: "$b/"
         top: [("$b/", "Packages"), ("$b/scoring.html", "Scores"), ("$b/publish.html", "Publish"), ("$b/mcp.html", "MCP"), ("$d/", "Docs")]
         foot_cols: [
-            ("Vials", [("$b/", "Browse packages"), ("$b/all.html", "A to Z"), ("$b/scoring.html", "How scores work"), ("$b/publish.html", "Publish a package")]),
+            ("Vials", [("$b/", "Browse packages"), ("$b/all.html", "A to Z"), ("$b/scoring.html", "How scores work"), ("$b/publish.html", "Publish a package"), ("$b/docs.html", "Document your package")]),
             ("Agents", [("$b/mcp.html", "MCP server"), ("$b/llms.txt", "llms.txt"), ("$b/packages.json", "packages.json")]),
-            ("Blood", [("$d/", "Docs"), (manual.LAB_URL, "Lab"), ("https://bloodroot.blooddocs.dev/", "Bloodroot"), ("https://blood-lang.org", "Official site"), ("https://github.com/anomalyco/blood", "GitHub")]),
+            ("Blood", [("$d/", "Docs"), (manual.LAB_URL, "Lab"), ("https://vials-docs.blooddocs.dev/", "Vials Docs"), ("https://blood-lang.org", "Official site"), ("https://github.com/anomalyco/blood", "GitHub")]),
         ]
         repo: "https://github.com/dbettin/blood-vial"
     }
@@ -334,7 +334,7 @@ pub fn package_head(base: str, l: listing.Listing, s: listing.Score, md: str, pa
         out.push_str("<aside class=\"callout note\"><div class=\"callout-label\">Not reviewed</div><p>This is someone else's code from GitHub. ${if has_api { "This site never ran it, and read its API with the compiler's <code>blood map</code> for the reference below." } else { "This site read it as text and never compiled or ran it." }} Read what it asks for before you add it.</p></aside>\n")
     }
     out.push_str("<figure class=\"code install\"><figcaption><span class=\"lang\">add it</span><button class=\"copy\" type=\"button\" aria-label=\"Copy command\">copy</button></figcaption><pre><code>")
-    bloodroot.text.highlight_into(mut out, l.install, "sh")
+    vials_docs.text.highlight_into(mut out, l.install, "sh")
     out.push_str("</code></pre></figure>\n")
     if needs_grants(l) {
         let parts = GRANTS_NOTE.split("`")

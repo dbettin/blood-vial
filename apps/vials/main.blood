@@ -186,14 +186,21 @@ pub layer Site(move base: str, move dist: str, move src: str, move view: source.
     }
 }
 
-/// Where a page of a renamed repository moved: hemopedia became dbettin/blood-root, with its
-/// packages under pkg/bloodroot instead of pkg/hemopedia. .None for any other path.
+/// Where a page of a renamed package moved: hemopedia became dbettin/blood-root, and its packages
+/// moved from pkg/hemopedia to pkg/bloodroot and then to pkg/vials_docs. .None for any other path.
 pub fn moved_path(path: str) -> Option<str> {
     for top in ["/gh/", "/src/gh/"] {
-        let old = "${top}dbettin/hemopedia"
-        if path == old || path.starts_with("$old/") {
-            let rest = path[old.len()..path.len()].clone().replace("/pkg/hemopedia", "/pkg/bloodroot")
-            return .Some("${top}dbettin/blood-root$rest")
+        for repo in ["dbettin/hemopedia", "dbettin/blood-root"] {
+            let old = "$top$repo"
+            if path != old && !path.starts_with("$old/") { continue }
+            let rest = path[old.len()..path.len()].clone()
+            for was in ["/pkg/hemopedia", "/pkg/bloodroot"] {
+                if rest == was || rest.starts_with("$was.") || rest.starts_with("$was/") {
+                    rest = "/pkg/vials_docs${rest[was.len()..rest.len()]}"
+                }
+            }
+            let to = "${top}dbettin/blood-root$rest"
+            return if to == path { .None } else { .Some(to) }
         }
     }
     .None

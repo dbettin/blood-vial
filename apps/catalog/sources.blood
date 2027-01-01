@@ -31,7 +31,7 @@ pub fn page_sources(kind: str) -> Vec<chrome.SourceFile> {
 }
 
 /// Every kind `page_sources` knows.
-priv const PAGE_KINDS: [str; 6] = ["home", "package", "src", "scoring", "publish", "mcp"]
+priv const PAGE_KINDS: [str; 7] = ["home", "package", "src", "scoring", "publish", "docs", "mcp"]
 
 /// Writes the copies of every file `page_sources` names, read from the repository at `repo`.
 /// A file missing there is left out, and its dialog entry links GitHub only.
@@ -44,7 +44,7 @@ pub fn write_sources(repo: str, dist: str) needs { std.sys.Fs } fails { std.sys.
             if !(std.sys.Fs.exists(from)?) { continue }
             let text = std.sys.Fs.read_text(from)?
             let html = std.bytes.Bytes.with_capacity(text.len() * 3 + 256)
-            bloodroot.text.source_view_into(mut html, text, bloodroot.text.lang_of(x.path), false)
+            vials_docs.text.source_view_into(mut html, text, vials_docs.text.lang_of(x.path), false)
             let at = std.path.join(dist, "source/${x.path}")
             write("$at.html", std.text.from_utf8_lossy(html.view_of()))?
             write("$at.txt", text)?
