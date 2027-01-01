@@ -32,16 +32,23 @@ pub fn add_community_api(root: str, base: str, listings: [listing.Listing], mut 
         let here: Map<str, str> = Map.new()
         for m in listings { if m.repo == l.repo { here.insert(bloodroot.gen.page_slug(m.name), href_of(base, m)) } }
         for (slug, href) in here.entries() { links.insert(slug.clone(), href.clone()) }
-        let c = std.json.Cursor.new(std.sys.Fs.read_text(index)?).field("items")?
-        while c.next_elem()? is .Some(x) {
-            let url = x.index(1)?.as_str()?
-            let hash = url.find("#") ?? url.len()
-            let .Some(to) = here.lookup(url[0..hash].clone().replace(".html", "")) else { continue }
-            let name = x.index(0)?.as_str()?
-            let at = "$to${url[hash..url.len()]}"
-            items.insert(name.clone(), at.clone())
-            api.push((name, at, x.index(2)?.as_str()?))
-        }
+        add_index_items(std.sys.Fs.read_text(index)?, here, mut items, mut api)?
+    }
+}
+
+/// Adds the items in the text of an index.json bloodroot.gen wrote to `items`, by name, and to
+/// `api` as (name, address, text) for the search. An item's address is its page's in `pages`,
+/// by slug, with its `#` anchor; items on pages `pages` doesn't have are left out.
+pub fn add_index_items(index: str, pages: Map<str, str>, mut items: Map<str, str>, mut api: Vec<(str, str, str)>) fails { std.json.Bad } {
+    let c = std.json.Cursor.new(index).field("items")?
+    while c.next_elem()? is .Some(x) {
+        let url = x.index(1)?.as_str()?
+        let hash = url.find("#") ?? url.len()
+        let .Some(to) = pages.lookup(url[0..hash].clone().replace(".html", "")) else { continue }
+        let name = x.index(0)?.as_str()?
+        let at = "$to${url[hash..url.len()]}"
+        items.insert(name.clone(), at.clone())
+        api.push((name, at, x.index(2)?.as_str()?))
     }
 }
 

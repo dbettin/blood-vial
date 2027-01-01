@@ -213,19 +213,7 @@ priv fn build(root: str, dist: str, base: str) -> u64 needs { std.sys.Fs, std.sy
     // The API items of Blood's own packages, for links and for the search.
     let api: Vec<(str, str, str)> = []
     let api_index = std.path.join(from, "gen/pkg/index.json")
-    if std.sys.Fs.exists(api_index)? {
-        let index = read_text(api_index)?
-        let c = std.json.Cursor.new(index).field("items")?
-        while c.next_elem()? is .Some(x) {
-            let url = x.index(1)?.as_str()?
-            let hash = url.find("#") ?? url.len()
-            let .Some(to) = links.lookup(url[0..hash].clone().replace(".html", "")) else { continue }
-            let name = x.index(0)?.as_str()?
-            let at = "$to${url[hash..url.len()]}"
-            items.insert(name.clone(), at.clone())
-            api.push((name, at, x.index(2)?.as_str()?))
-        }
-    }
+    if std.sys.Fs.exists(api_index)? { add_index_items(read_text(api_index)?, links, mut items, mut api)? }
     add_community_api(root, base, community, mut links, mut items, mut api)?
     let site = bloodroot.text.Site {
         version: listing.BLOOD_VERSION,
