@@ -38,7 +38,7 @@ Your package's page can carry an API reference like the one Blood's own packages
 
 The index makes these pages only for repositories listed in [`packages/data/api-docs.txt`](https://github.com/dbettin/blood-vial/blob/main/packages/data/api-docs.txt), because it runs `blood map` on your code to read it. Open a pull request that adds your `owner/repo` to that file. From then on, the hourly run rebuilds the reference at the commit it scanned.
 
-You can see the same pages before that, on your own machine. [Document your package](docs.html) has the commands.
+You can see the same pages before that, on your own machine. [Document your package](document.html) has the commands.
 
 An example for an item is a function in a file under `examples/api/` whose doc comment is the item's full name:
 

@@ -29,4 +29,4 @@ It writes `../mylib/docs/api/`. Open `index.html` there to see the pages as they
 
 Every page it writes ends with a Made with Vials Docs badge. `--no-badge` leaves it out.
 
-The [Vials Docs guide](https://vials-docs.blooddocs.dev) lists every flag, with the guides, the MCP server and the badge.
+The [Vials Docs guide](https://vials.blooddocs.dev/docs/) lists every flag, with the guides, the MCP server and the badge.
