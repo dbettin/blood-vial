@@ -259,6 +259,11 @@ pub fn card(base: str, l: listing.Listing, s: listing.Score) -> str {
     std.text.from_utf8_lossy(out.view_of())
 }
 
+/// The first 12 characters of the commit `rev`, or all of it when it's shorter.
+priv fn short_rev(rev: str) -> str {
+    rev[0..std.num.min(12u64, rev.len())].clone()
+}
+
 priv fn fact(mut out: std.bytes.Bytes, label: str, html: str) {
     out.push_str("<tr><th>$label</th><td>$html</td></tr>")
 }
@@ -359,7 +364,7 @@ pub fn package_head(base: str, l: listing.Listing, s: listing.Score, md: str, pa
     out.push_str("<div class=\"table-wrap facts\"><table><tbody>")
     let repo_url = package_repo_url(l)
     fact(mut out, "Source", "<a href=\"$base/src/${listing.page_path(l)}/\">Browse ${l.files} files here</a> · <a href=\"${html.escape_text(repo_url)}\" target=\"_blank\" rel=\"noopener\">${html.escape_text(if l.path == "" { l.repo.clone() } else { "${l.repo}/${l.path}" })}</a>")
-    fact(mut out, "Version", if l.kind == "blood" { "Ships with Blood ${l.tag}" } else if l.tag != "" { "Tag <code>${html.escape_text(l.tag)}</code>" } else if l.older_tag != "" { "Commit <code>${html.escape_text(l.rev[0..std.num.min(12u64, l.rev.len())].clone())}</code> on the default branch. The newest tag, <code>${html.escape_text(l.older_tag)}</code>, is older than this code." } else { "No release tag. The command above pins commit <code>${html.escape_text(l.rev[0..std.num.min(12u64, l.rev.len())].clone())}</code>." })
+    fact(mut out, "Version", if l.kind == "blood" { "Ships with Blood ${l.tag}" } else if l.tag != "" { "Tag <code>${html.escape_text(l.tag)}</code>" } else if l.older_tag != "" { "Commit <code>${html.escape_text(short_rev(l.rev))}</code> on the default branch. The newest tag, <code>${html.escape_text(l.older_tag)}</code>, is older than this code." } else { "No release tag. The command above pins commit <code>${html.escape_text(short_rev(l.rev))}</code>." })
     fact(mut out, "License", if l.license != "" { html.escape_text(l.license) } else { "None that GitHub recognises" })
     fact(mut out, "Last change", if l.updated.len() >= 10 { l.updated[0..10].clone() } else { "Unknown" })
     if l.kind == "community" { fact(mut out, "GitHub stars", "${l.stars}") }

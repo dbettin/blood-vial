@@ -21,7 +21,7 @@ pub fn source_trees(pkgs: [Published], base: str) -> Map<str, source.Tree> {
             path: l.path.clone(),
             rev: rev.clone(),
             home: p.url.clone(),
-            note: "Blood source, manifests and Markdown at commit ${rev[0..std.num.min(12u64, rev.len())].clone()}, the one this site read. Folders marked package are separate packages with their own pages.",
+            note: "Blood source, manifests and Markdown at commit ${short_rev(rev)}, the one this site read. Folders marked package are separate packages with their own pages.",
         })
     }
     if blood_rev != "" {
@@ -31,8 +31,13 @@ pub fn source_trees(pkgs: [Published], base: str) -> Map<str, source.Tree> {
             repo: "anomalyco/blood",
             path: "std",
             rev: blood_rev.clone(),
-            note: "Blood's standard library at commit ${blood_rev[0..std.num.min(12u64, blood_rev.len())].clone()}, the release the docs cover. Its reference is on the docs' std pages.",
+            note: "Blood's standard library at commit ${short_rev(blood_rev)}, the release the docs cover. Its reference is on the docs' std pages.",
         })
     }
     out
+}
+
+/// The first 12 characters of the commit `rev`, or all of it when it's shorter.
+priv fn short_rev(rev: str) -> str {
+    rev[0..std.num.min(12u64, rev.len())].clone()
 }
