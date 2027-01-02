@@ -27,6 +27,6 @@ It writes `../mylib/docs/api/`. Open `index.html` there to see the pages as they
 
 `vials-docs` can also build a whole site: your README as the home page, your guides in the menu, and the API pages with search. `vials-docs serve` hosts it with an MCP server at `/docs/mcp`. [mcp.blooddocs.dev](https://mcp.blooddocs.dev) is one such site.
 
-Every page it writes ends with a Made with Vials Docs badge. `--no-badge` leaves it out.
+Every page it writes ends with a Made with Vials badge. `--no-badge` leaves it out.
 
 The [Vials Docs guide](https://vials.blooddocs.dev/docs/) lists every flag, with the guides, the MCP server and the badge.
