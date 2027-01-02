@@ -50,7 +50,7 @@ priv fn copy_source(from: str, to: str, rel: str, whole: bool, link: bool, mut s
         let args: Vec<str> = ["-P", "--"]
         for f in files { args.push(std.path.join(from, f)) }
         args.push(to.clone())
-        let linked = try { let _ = run_cmd("ln", args, "")?; true } catch { Failed { .. } => false }
+        let linked = try { let _ = run_cmd("ln", args, "")?; true } catch { Error { .. } => false }
         if linked { return n + files.len() }
     }
     for f in files {

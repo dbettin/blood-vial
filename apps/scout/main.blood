@@ -40,11 +40,11 @@ pub enum Command {
 
 /// A command failed or printed something the generator can't read.
 @derive(std.Show)
-pub struct Failed { pub why: str }
+pub struct Error { pub message: str }
 
 /// The standard output of `program ARGS` run in `cwd`; a non-zero exit fails with the first line
 /// of what it printed on stderr.
-pub fn run_cmd(program: str, args: [str], cwd: str) -> str needs { std.sys.Process } fails { Failed } {
+pub fn run_cmd(program: str, args: [str], cwd: str) -> str needs { std.sys.Process } fails { Error } {
     let cmd = std.sys.command(program)
     for a in args { std.sys.arg(mut cmd, a) }
     if cwd != "" { std.sys.in_dir(mut cmd, cwd) }
@@ -53,12 +53,12 @@ pub fn run_cmd(program: str, args: [str], cwd: str) -> str needs { std.sys.Proce
     // A hung clone or API call shouldn't stop the whole run.
     std.sys.timeout(mut cmd, 300_000_000_000)
     let out = std.sys.Process.run_status(cmd) catch {
-        std.sys.IoError { kind, .. } => fail Failed { why: "cannot run $program (${std.text.show(kind)})" }
+        std.sys.IoError { kind, .. } => fail Error { message: "cannot run $program (${std.text.show(kind)})" }
     }
     let ok = match out.status { .Code { code } => code == 0, _ => false }
     if !ok || out.timed_out {
         let line = out.stderr.split("\n")[0].clone()
-        fail Failed { why: "$program ${std.text.join(args.to_vec(), " ")} failed: $line" }
+        fail Error { message: "$program ${std.text.join(args.to_vec(), " ")} failed: $line" }
     }
     out.stdout
 }
@@ -96,8 +96,8 @@ pub fn run(command: Command) -> u8 needs { std.sys.Fs, std.sys.Stdio, std.sys.En
             std.sys.Stdio.eprintln("scout: bad JSON at byte $at: expected $expected")
             1
         }
-        Failed { why } => {
-            std.sys.Stdio.eprintln("scout: $why")
+        Error { message } => {
+            std.sys.Stdio.eprintln("scout: $message")
             1
         }
     }
