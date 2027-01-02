@@ -224,7 +224,7 @@
     for (const h of (state.get('hide') || '').split(',')) if (hides[h]) hides[h].checked = true
     // An unknown value leaves a select empty, which means its first choice.
     for (const el of [sort, recent, cat]) if (el.selectedIndex < 0) el.selectedIndex = 0
-    const WITHIN = { '24h': 1, '7d': 7, '30d': 30, '90d': 90 }
+    const WITHIN = { '1h': 1 / 24, '24h': 1, '7d': 7, '30d': 30, '90d': 90 }
     const avg = (p) => { const r = rated[p.id]; return r && r.n >= 3 ? r.sum / r.n : -1 }
     const showRating = (el, id) => {
       const r = rated[id]
