@@ -26,7 +26,9 @@ The score is the sum of seven checks, run on the package's files at the commit s
 | License | 10 | GitHub recognises a license. |
 | Recent | 5 | The last commit is 180 days old or newer. |
 
-A public item is a line starting `pub` followed by `fn`, `struct`, `enum`, `const`, `trait`, `service`, `layer`, `type`, `union` or `effect`, after any attributes such as `@derive(...)`. Fields inside a struct don't count. Tests are counted in every `.blood` file, including `*_tests.blood`. Items in test files aren't counted.
+A public item is a line starting `pub` followed by `fn`, `struct`, `enum`, `const`, `trait`, `service`, `layer`, `type`, `union` or `effect`, after any attributes such as `@derive(...)`. Fields inside a struct don't count.
+
+Tests are counted in every `.blood` file, including `*_tests.blood`. Items in test files aren't counted.
 
 Each package page shows the seven lines with what each check found, for example "70 of 71 public items have a /// comment".
 

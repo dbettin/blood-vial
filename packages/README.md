@@ -56,9 +56,13 @@ The browser scripts in `assets/` are plain JavaScript. `site.css` and the fonts 
 
 Build the binaries with `blood build vials.main -o vials` in `apps/vials` and `blood build refresh.main -o refresh` in `apps/refresh`.
 
-- Serve with `vials PORT DIST RATINGS SRC`. `$PORT` overrides the port. Keep `RATINGS` outside `dist/`. To serve the site under a path such as `/vials/`, set `BASE=/vials` for both the build and the server. The live site sits at the root of its host and sets no `BASE`.
+- Serve with `vials PORT DIST RATINGS SRC`. `$PORT` overrides the port. Keep `RATINGS` outside `dist/`.
+- To serve the site under a path such as `/vials/`, set `BASE=/vials` for both the build and the server. The live site sits at the root of its host and sets no `BASE`.
 - Ratings are limited to 30 per client an hour. Set `RATE_LIMIT` (count) and `RATE_WINDOW` (seconds) to change that. The server counts a client by the last address in `X-Forwarded-For`, which exe.dev's proxy appends, so run it behind that proxy or another one that appends the visitor's address.
-- Refresh with `refresh SITE CHECKOUT CACHE SRC DIST`, where `SITE` is a writable copy of this folder. It needs `git` and `gh` with a GitHub token. It never commits: the data it writes stays on the host, and `packages/data/` in git changes only when someone commits a snapshot. It builds everything next to the live folders and swaps each one in at once. When a scan finds more than a tenth fewer packages than the last one, it stops and leaves the site as it was. Restart `vials` afterwards, since it reads `DIST` when it starts.
+- Refresh with `refresh SITE CHECKOUT CACHE SRC DIST`, where `SITE` is a writable copy of this folder. It needs `git` and `gh` with a GitHub token.
+- The refresh never commits. The data it writes stays on the host, and `packages/data/` in git changes only when someone commits a snapshot.
+- The refresh builds everything next to the live folders and swaps each one in at once. When a scan finds more than a tenth fewer packages than the last one, it stops and leaves the site as it was.
+- Restart `vials` after a refresh, since it reads `DIST` when it starts.
 - MCP answers at `/mcp`. It refuses `Host` names other than loopback ones and those in `MCP_HOSTS`, a comma-separated list such as `vials.blooddocs.dev,blooddocs.dev`, so list the server's public name there. A browser request whose `Origin` isn't loopback or in `MCP_ORIGINS`, such as `https://vials.blooddocs.dev`, gets 403, so list the site's own origin there for its pages to call MCP.
 - Std items and signatures in API pages link to the docs at blooddocs.dev, or to the site in `DOCS_URL`. A copy built under a `BASE` links the docs on its own host instead.
 - The look and the reference layout come from the docs site: `assets/site.css`, `assets/reference.js`, the fonts and the logo, plus `gen/std/index.json` for links. The build takes them from `blood-docs/`, or from `SITE/shared` on a server. [`deploy/pack-packages.sh`](../deploy/pack-packages.sh) packs everything a server needs.
@@ -68,4 +72,6 @@ Build the binaries with `blood build vials.main -o vials` in `apps/vials` and `b
 - the server, on port 8100 at the root, which the docs server forwards vials.blooddocs.dev to
 - a timer that runs the job every hour and then restarts the server
 
-A run takes about ten minutes once the cache is full. The first one clones every repository and takes about half an hour. The timer skips an hour while a run is still going. The job reads its token from `/etc/blood-packages/github.env`.
+A run takes about ten minutes once the cache is full. The first one clones every repository and takes about half an hour.
+
+The timer skips an hour while a run is still going. The job reads its token from `/etc/blood-packages/github.env`.
