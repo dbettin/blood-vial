@@ -12,7 +12,6 @@
 <p align="center">
   <a href="https://github.com/dbettin/blood-vial/actions/workflows/ci.yml"><img alt="CI" src="https://github.com/dbettin/blood-vial/actions/workflows/ci.yml/badge.svg"></a>
   <a href="https://github.com/anomalyco/blood"><img alt="Blood 0.0.29" src="https://img.shields.io/badge/Blood-0.0.29-7f1d1d"></a>
-  <a href="https://vials.blooddocs.dev"><img alt="About 16,000 packages" src="https://img.shields.io/badge/packages-~16%2C000-b91c1c"></a>
   <a href="#for-agents"><img alt="MCP 2026-07-28" src="https://img.shields.io/badge/MCP-2026--07--28-b91c1c"></a>
   <a href="LICENSE"><img alt="MIT license" src="https://img.shields.io/badge/license-MIT-444"></a>
 </p>
@@ -32,7 +31,7 @@ Blood has no central registry. A package is a folder in Blood's own repository o
 
 Vials finds those packages and gives each one a page. Each page shows the exact command, the permissions the package asks for, its README and its source.
 
-About 16,000 packages are listed. 92 of them ship with Blood 0.0.29, and the rest come from about 4,700 GitHub repositories. An hourly job looks for new ones. Community packages are read as text and never compiled or run.
+Vials lists thousands of community packages from GitHub, plus the packages that ship with Blood. An hourly job looks for new ones. Community packages are read as text and never compiled or run.
 
 ## Scores
 
