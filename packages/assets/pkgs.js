@@ -127,25 +127,56 @@
     }))
   }
 
-  // Scan times: "3 hours ago", with the exact time on hover.
-  for (const t of $$('time[data-ago]')) {
-    const when = new Date(t.getAttribute('datetime'))
-    const mins = Math.round((Date.now() - when) / 60000)
-    if (!(mins >= 0)) continue
+  // Times such as a scan or a package's last commit read "3 hours ago", with the exact time in the
+  // reader's time zone on hover. `data-ago` may name what the time is, for the hover text. A
+  // `data-full` time shows the exact time too, for phones, which have no hover. `data-fresh` marks
+  // a time in the last day or week, which pkgs.css colours.
+  const DAY = 86400000
+  const exact = new Intl.DateTimeFormat(undefined, { year: 'numeric', month: 'short', day: 'numeric', hour: 'numeric', minute: '2-digit', timeZoneName: 'short' })
+  const ago = (ms) => {
+    const mins = Math.floor(ms / 60000)
     const n = (v, unit) => `${v} ${unit}${v === 1 ? '' : 's'} ago`
-    t.title = t.textContent
-    t.textContent = mins < 1 ? 'just now' : mins < 60 ? n(mins, 'minute') : mins < 48 * 60 ? n(Math.round(mins / 60), 'hour') : n(Math.round(mins / 1440), 'day')
+    if (mins < 1) return 'just now'
+    if (mins < 60) return n(mins, 'minute')
+    if (mins < 24 * 60) return n(Math.floor(mins / 60), 'hour')
+    const days = Math.floor(mins / 1440)
+    if (days === 1) return 'yesterday'
+    if (days < 45) return n(days, 'day')
+    if (days < 365) return n(Math.round(days / 30.4), 'month')
+    return n(Math.floor(days / 365.25), 'year')
   }
+  const stamp = (t) => {
+    const when = new Date(t.getAttribute('datetime'))
+    const ms = Date.now() - when
+    if (isNaN(ms)) return
+    const at = exact.format(when)
+    t.title = t.dataset.ago ? `${t.dataset.ago} ${at}` : at
+    // A commit dated later than now came from a wrong clock, so it keeps its plain date.
+    if (ms < -5 * 60000) return
+    if ('full' in t.dataset) {
+      const full = document.createElement('span')
+      full.className = 'when-at'
+      full.textContent = at
+      t.replaceChildren(ago(Math.max(ms, 0)), full)
+    } else t.textContent = (t.classList.contains('when') ? 'Updated ' : '') + ago(Math.max(ms, 0))
+    t.dataset.fresh = ms < DAY ? 'day' : ms < 7 * DAY ? 'week' : ''
+  }
+  $$('time[data-ago]').forEach(stamp)
+  setInterval(() => $$('time[data-ago]').forEach(stamp), 60000)
 
   // Browse page
   const list = $('#cards')
   if (list) {
-    const q = $('#q'), cat = $('#cat'), sort = $('#sort'), noApps = $('#no-apps'), noC = $('#no-c'), noCrypto = $('#no-crypto'), noPerms = $('#no-perms')
+    const q = $('#q'), cat = $('#cat'), sort = $('#sort'), recent = $('#updated'), noApps = $('#no-apps'), noC = $('#no-c'), noCrypto = $('#no-crypto'), noPerms = $('#no-perms')
     const esc = (s) => String(s).replace(/[&<>"]/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' })[c])
     // A package is { id, kind, score, stars, updated, cat, flags, text, el }. The page holds the
     // first cards, best score first. The rest come from assets/cards.json, loaded the first time
     // someone filters, sorts or scrolls past them, and get a card only when they're shown.
-    const fromCard = (el) => ({ ...el.dataset, score: +el.dataset.score, stars: +el.dataset.stars, el })
+    // `t` is the last commit's time in milliseconds, or 0 without one. A commit dated later than
+    // the page came from a wrong clock, so it counts as undated when sorting and filtering.
+    const born = Date.now() + 5 * 60000
+    const time = (s) => { const t = Date.parse(s); return t <= born ? t : 0 }
+    const fromCard = (el) => ({ ...el.dataset, score: +el.dataset.score, stars: +el.dataset.stars, t: time(el.dataset.updated), el })
     let all = $$('.card', list).map(fromCard)
     const total = +$('#shown').textContent
     // Draws a card the way page.blood's `card` does.
@@ -159,12 +190,15 @@
         f.includes(' app') && '<span class="tag" title="Has an entry point, so it builds a program">app</span>',
         p.cat && `<span class="tag cat">${esc(p.cat)}</span>`,
         p.kind === 'community' && p.stars > 0 && `<span class="tag star" title="GitHub stars">★ ${p.stars}</span>`,
+        p.updated && `<time class="tag when" datetime="${esc(p.updated)}" data-ago="Last commit">Updated ${esc(p.updated.slice(0, 10))}</time>`,
       ].filter(Boolean).join('')
       const li = document.createElement('li')
       li.className = 'card'
       li.innerHTML = `<a href="${esc(p.href)}"><span class="ring ${tones(p.score)}" title="Score ${p.score} of 100" style="--s:${p.score}"><svg viewBox="0 0 36 36" width="44" height="44" aria-hidden="true"><circle class="track" cx="18" cy="18" r="15.5" pathLength="100"/><circle class="fill" cx="18" cy="18" r="15.5" pathLength="100"/></svg><b><span class="sr">Score </span>${p.score}<span class="sr"> of 100</span></b></span>` +
         `<span class="card-main"><span class="card-name">${esc(p.name)}</span>${p.kind === 'community' ? `<span class="card-repo">${esc(p.id)}</span>` : ''}<span class="card-about">${esc(p.about || 'No description.')}</span><span class="card-tags">${tags}<span class="tag rated" data-rating hidden></span></span></span></a>`
       showRating(li, p.id)
+      const t = $('time', li)
+      if (t) stamp(t)
       return li
     }
     const card = (p) => (p.el ||= draw(p))
@@ -172,7 +206,7 @@
     const loadAll = () => loading ||= fetch(`${BASE}/assets/cards.json`).then((r) => r.json()).then((rows) => {
       const held = new Map(all.map((p) => [p.id, p.el]))
       all = rows.map(([id, name, kind, score, stars, updated, cat, flags, about, href]) =>
-        ({ id, name, kind, score, stars, updated, cat, flags, about, href, text: `${name} ${id} ${about} ${cat}`.toLowerCase(), el: held.get(id) }))
+        ({ id, name, kind, score, stars, updated, t: time(updated), cat, flags, about, href, text: `${name} ${id} ${about} ${cat}`.toLowerCase(), el: held.get(id) }))
       order = ''
       apply()
     }).catch(() => {})
@@ -183,6 +217,14 @@
     if (state.get('q')) q.value = state.get('q')
     if (state.get('kind')) kind = state.get('kind')
     if (state.get('sort')) sort.value = state.get('sort')
+    if (state.get('updated')) recent.value = state.get('updated')
+    if (state.get('cat')) cat.value = state.get('cat')
+    // Hide boxes as they appear in the URL, such as ?hide=apps,crypto.
+    const hides = { apps: noApps, c: noC, crypto: noCrypto, perms: noPerms }
+    for (const h of (state.get('hide') || '').split(',')) if (hides[h]) hides[h].checked = true
+    // An unknown value leaves a select empty, which means its first choice.
+    for (const el of [sort, recent, cat]) if (el.selectedIndex < 0) el.selectedIndex = 0
+    const WITHIN = { '24h': 1, '7d': 7, '30d': 30, '90d': 90 }
     const avg = (p) => { const r = rated[p.id]; return r && r.n >= 3 ? r.sum / r.n : -1 }
     const showRating = (el, id) => {
       const r = rated[id]
@@ -235,11 +277,13 @@
       cat.closest('label').hidden = !own
       if (!own) cat.value = ''
       const words = q.value.trim().toLowerCase().split(/\s+/).filter(Boolean)
+      const since = WITHIN[recent.value] ? Date.now() - WITHIN[recent.value] * DAY : 0
       if (order !== sort.value) {
         const by = {
           score: (a, b) => b.score - a.score,
           rating: (a, b) => avg(b) - avg(a) || b.score - a.score,
-          updated: (a, b) => (b.updated > a.updated ? 1 : b.updated < a.updated ? -1 : 0),
+          // By time, not text: commit times carry their own offsets, such as +08:00.
+          updated: (a, b) => b.t - a.t,
           stars: (a, b) => b.stars - a.stars || b.score - a.score,
           name: (a, b) => a.id.localeCompare(b.id),
         }[sort.value]
@@ -250,6 +294,7 @@
         const f = p.flags
         return (kind === 'all' || p.kind === kind) &&
           (!cat.value || p.cat === cat.value) &&
+          (!since || p.t >= since) &&
           (!noApps.checked || !f.includes('app')) &&
           (!noC.checked || !f.includes('native')) &&
           (!noCrypto.checked || !f.includes('unaudited')) &&
@@ -267,6 +312,10 @@
       if (q.value.trim()) p.set('q', q.value.trim())
       if (kind !== 'all') p.set('kind', kind)
       if (sort.value !== 'score') p.set('sort', sort.value)
+      if (recent.value) p.set('updated', recent.value)
+      if (cat.value) p.set('cat', cat.value)
+      const hidden = Object.keys(hides).filter((h) => hides[h].checked)
+      if (hidden.length) p.set('hide', hidden.join(','))
       history.replaceState(null, '', p.size ? '?' + p : location.pathname)
     }
     // A change to the list needs every package, so it loads them first; the page's cards answer
@@ -281,8 +330,8 @@
         redraw()
       })
     })
-    for (const el of [q, cat, sort, noApps, noC, noCrypto, noPerms]) el.addEventListener('input', changed)
-    for (const el of [cat, sort, noApps, noC, noCrypto, noPerms]) el.addEventListener('change', redraw)
+    for (const el of [q, cat, sort, recent, noApps, noC, noCrypto, noPerms]) el.addEventListener('input', changed)
+    for (const el of [cat, sort, recent, noApps, noC, noCrypto, noPerms]) el.addEventListener('change', redraw)
     if (state.size) loadAll()
     apply()
     ratings.then((r) => {
