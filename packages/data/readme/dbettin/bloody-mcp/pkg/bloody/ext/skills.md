@@ -1,10 +1,10 @@
-# bloody_mcp.ext.skills
+# bloody.ext.skills
 
 The skills extension for servers and clients: folders with a `SKILL.md` that a server offers to the client's model. Unofficial: it follows a draft that may change.
 
 ```rust
-let skills = bloody_mcp.ext.skills.Catalog.new([
-    bloody_mcp.ext.skills.File.text("refunds/SKILL.md", "---\nname: refunds\ndescription: Process customer refunds.\n---\n# Refunds\n"),
+let skills = bloody.ext.skills.Catalog.new([
+    bloody.ext.skills.File.text("refunds/SKILL.md", "---\nname: refunds\ndescription: Process customer refunds.\n---\n# Refunds\n"),
 ])?
 ```
 
