@@ -237,6 +237,8 @@ priv fn build(root: str, dist: str, base: str) -> u64 needs { std.sys.Fs, std.sy
     }
     write(std.path.join(dist, "assets/vials-docs.css"), vials_docs.CSS)?
     write(std.path.join(dist, "assets/vials-docs.js"), vials_docs.JS)?
+    // The View source dialog, the same on every site.
+    write(std.path.join(dist, "assets/source.js"), vials_docs.SOURCE_JS)?
     // Vials Docs was called bloodroot, hemopedia and blooddoc; a page cached from then still loads these.
     for old in ["bloodroot", "hemopedia", "blooddoc"] {
         write(std.path.join(dist, "assets/$old.css"), vials_docs.CSS)?
@@ -248,7 +250,7 @@ priv fn build(root: str, dist: str, base: str) -> u64 needs { std.sys.Fs, std.sy
     let files = Files {
         css: [ws.add_asset("site.css", std.path.join(from, "assets/site.css"))?, ws.add_asset("pkgs.css", std.path.join(root, "assets/pkgs.css"))?],
         // keys.js is the docs' keyboard shortcuts and their `?` dialog, and source.js the View source dialog.
-        js: [ws.add_asset("pkgs.js", std.path.join(root, "assets/pkgs.js"))?, ws.add_asset("keys.js", std.path.join(from, "assets/keys.js"))?, ws.add_asset("source.js", std.path.join(from, "assets/source.js"))?],
+        js: [ws.add_asset("pkgs.js", std.path.join(root, "assets/pkgs.js"))?, ws.add_asset("keys.js", std.path.join(from, "assets/keys.js"))?, ws.add_asset("source.js", std.path.join(dist, "assets/source.js"))?],
         hemo_mark: ws.add_asset("hemo-mark.png", std.path.join(from, "assets/hemo-mark.png"))?,
         hemo_js: ws.add_asset("hemo.js", std.path.join(from, "assets/hemo.js"))?,
         hemo_wasm: ws.add_asset("hemo.wasm", std.path.join(from, "assets/hemo.wasm"))?,

@@ -15,7 +15,7 @@ tar -C "$dir/dist" --zstd -cf "$dir/up/dist.tar.zst" .
 # from the blood-docs commit the submodule pins.
 mkdir -p "$dir/site/shared/gen/std" "$dir/site/shared/assets" "$dir/site/shared/examples" "$dir/site/repo"
 (cd packages && cp -r assets content data gen home.html "$dir/site/")
-(cd blood-docs && cp -r assets/fonts assets/site.css assets/reference.js assets/blood.svg assets/favicon.svg assets/hemo-mark.png assets/hemo.js assets/hemo.wasm assets/keys.js assets/source.js "$dir/site/shared/assets/")
+(cd blood-docs && cp -r assets/fonts assets/site.css assets/reference.js assets/blood.svg assets/favicon.svg assets/hemo-mark.png assets/hemo.js assets/hemo.wasm assets/keys.js "$dir/site/shared/assets/")
 cp blood-docs/gen/std/index.json "$dir/site/shared/gen/std/"
 cp -r blood-docs/gen/pkg "$dir/site/shared/gen/"
 # The files View source shows. catalog writes their copies into the pages on every rebuild.
