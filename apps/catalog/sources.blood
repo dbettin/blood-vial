@@ -23,7 +23,7 @@ pub fn page_sources(kind: str) -> Vec<chrome.SourceFile> {
     let shell = f("Sidebar and top bar", "apps/catalog/page.blood")
     match kind {
         "home" => [f("Home page", "packages/home.html"), build, f("Search and ratings", "packages/assets/pkgs.js"), shell, frame],
-        "package" => [shell, f("Score", "blood-docs/pkg/listing/listing.blood"), build, frame],
+        "package" => [shell, f("Score", "blood-docs/pkg/listing/lib.blood"), build, frame],
         "src" => [f("Source browser", "pkg/source/lib.blood"), f("Which packages", "apps/vials/source.blood"), f("Server", "apps/vials/main.blood")],
         "mcp" => [f("Page text", "packages/content/mcp.md"), f("MCP server", "apps/vials/mcp.blood"), build, shell, frame],
         _ => [f("Page text", "packages/content/$kind.md"), build, shell, frame],
