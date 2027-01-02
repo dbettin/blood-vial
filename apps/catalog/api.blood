@@ -19,6 +19,27 @@ pub fn community_api(root: str, l: listing.Listing) -> str needs { std.sys.Fs } 
     md[at + 1..md.len()].trim()
 }
 
+/// Each repository's docs site by `owner/repo`, from the text of data/docs-sites.txt: one
+/// `owner/repo https://…` per line, after `#` comments are cut. Other lines are skipped.
+pub fn docs_sites(text: str) -> Map<str, str> {
+    let out: Map<str, str> = Map.new()
+    for line in text.lines() {
+        let words: Vec<str> = []
+        for w in line[0..line.find("#") ?? line.len()].clone().split(" ") { if w.trim() != "" { words.push(w.trim().clone()) } }
+        if words.len() != 2 || words[0].split("/").len() != 2 || !words[1].starts_with("https://") { continue }
+        let url = words[1].clone()
+        out.insert(words[0].clone(), if url.ends_with("/") { url[0..url.len() - 1].clone() } else { url })
+    }
+    out
+}
+
+/// The page for community package `l` on its repository's docs site in `sites`, or "".
+pub fn docs_page(sites: Map<str, str>, l: listing.Listing) -> str {
+    if l.kind != "community" { return "" }
+    let .Some(site) = sites.lookup(l.repo) else { return "" }
+    "$site/${vials_docs.gen.page_slug(l.name)}.html"
+}
+
 /// Adds the generated community pages to `links`, by slug, so links between them work, and
 /// their items to `items` for names in code and `api` for the search.
 pub fn add_community_api(root: str, base: str, listings: [listing.Listing], mut links: Map<str, str>, mut items: Map<str, str>, mut api: Vec<(str, str, str)>) needs { std.sys.Fs } fails { std.sys.IoError, std.Malformed, std.json.Bad } {

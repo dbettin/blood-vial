@@ -78,6 +78,12 @@
 .hero-docs b { color: var(--ink); font-weight: 500; }
 .hero-docs .go { color: var(--red-ink); font-weight: 500; white-space: nowrap; }
 .hero-docs:hover { border-color: var(--ink-3); border-left-color: var(--red); text-decoration: none; }
+/* A package's link to its project's docs site sits right, beside Copy for agent, and looks like All items. */
+.page-head .docs-site { margin-left: auto; color: var(--ink); border-color: var(--line-2); background: var(--panel); }
+.page-head .docs-site:hover { border-color: var(--ink-3); background: var(--panel-2); }
+.page-head .docs-site span[aria-hidden] { color: var(--red-ink); }
+/* On a phone the sticky bar holds three buttons, so this one says only Docs. */
+@media (max-width: 600px) { .page-head .docs-site .docs-word { display: none; } }
 /* Three source cards on the MCP page fit one row. blood-docs' site.css has the same rule since its PR #68; drop this once the submodule has it. */
 .mcp-source { grid-template-columns: repeat(auto-fit, minmax(190px, 1fr)); }
 

@@ -310,7 +310,8 @@ pub fn needs_grants(l: listing.Listing) -> bool {
 pub const GRANTS_NOTE: str = "If `blood pkg add` refuses this, add `--caps=.Net` and the like for each capability the package may use. If it then stops and prints `grants`, paste them inside `Package { ... }` in `package.blood` and run it again."
 
 /// The header of a package page: install command, warnings, facts, score and ratings.
-pub fn package_head(base: str, l: listing.Listing, s: listing.Score, md: str, pages: Map<str, str>, has_api: bool) -> str {
+/// `docs` is the package's page on its project's docs site, or "".
+pub fn package_head(base: str, l: listing.Listing, s: listing.Score, md: str, pages: Map<str, str>, has_api: bool, docs: str) -> str {
     let out = std.bytes.Bytes.with_capacity(8192)
     if has_api {
         // A page with an API keeps this bar in view, as the docs' reference pages do.
@@ -320,6 +321,7 @@ pub fn package_head(base: str, l: listing.Listing, s: listing.Score, md: str, pa
     } else {
         out.push_str("<div class=\"page-head\"><div class=\"eyebrow\">${if l.kind == "blood" { "First-party" } else { "Community · ${html.escape_text(l.repo)}" }}</div>")
     }
+    if docs != "" { out.push_str("<a class=\"act docs-site\" href=\"${html.escape_text(docs)}\" target=\"_blank\" rel=\"noopener\">Docs<span class=\"docs-word\"> site</span> <span aria-hidden=\"true\">↗</span><span class=\"sr-only\"> (opens in a new tab)</span></a>") }
     out.push_str("<details class=\"agent-menu\" data-md=\"$md\" data-title=\"")
     html.escape_text_into(l.name, mut out)
     out.push_str(r##""><summary class="act"><span class="am-label">Copy for agent</span></summary><div class="am-items"><button type="button" data-act="copy-md">Copy page<small>The whole page as Markdown</small></button><button type="button" data-act="copy-prompt">Copy prompt<small>Points an agent at this package</small></button><a href=""##)
@@ -371,6 +373,7 @@ pub fn package_head(base: str, l: listing.Listing, s: listing.Score, md: str, pa
     // Facts.
     out.push_str("<div class=\"table-wrap facts\"><table><tbody>")
     let repo_url = package_repo_url(l)
+    if docs != "" { fact(mut out, "Docs", "<a href=\"${html.escape_text(docs)}\" target=\"_blank\" rel=\"noopener\">${html.escape_text(docs[8..docs.len()].clone())}</a>, the project's own docs site") }
     fact(mut out, "Source", "<a href=\"$base/src/${listing.page_path(l)}/\">Browse ${l.files} files here</a> · <a href=\"${html.escape_text(repo_url)}\" target=\"_blank\" rel=\"noopener\">${html.escape_text(if l.path == "" { l.repo.clone() } else { "${l.repo}/${l.path}" })}</a>")
     fact(mut out, "Version", if l.kind == "blood" { "Ships with Blood ${l.tag}" } else if l.tag != "" { "Tag <code>${html.escape_text(l.tag)}</code>" } else if l.older_tag != "" { "Commit <code>${html.escape_text(short_rev(l.rev))}</code> on the default branch. The newest tag, <code>${html.escape_text(l.older_tag)}</code>, is older than this code." } else { "No release tag. The command above pins commit <code>${html.escape_text(short_rev(l.rev))}</code>." })
     fact(mut out, "License", if l.license != "" { html.escape_text(l.license) } else { "None that GitHub recognises" })

@@ -39,3 +39,15 @@ test "a README's link to a folder named http points into its repository" {
     let got = fix_relative("<a href=\"http\">a</a> <a href=\"https://x.dev\">b</a> <a href=\"http://y.dev\">c</a>", l)
     assert got == "<a href=\"https://github.com/d/sdk/blob/r1/pkg/sdk/http\">a</a> <a href=\"https://x.dev\">b</a> <a href=\"http://y.dev\">c</a>"
 }
+
+test "docs sites are read one repository and https URL to a line, and link each package's page" {
+    let sites = docs_sites("# a comment\nd/mcp https://mcp.example.dev/\n  d/root   https://example.dev/docs  # mine\nd/plain http://x.dev\nnot-a-repo https://y.dev\nd/extra https://z.dev more\n")
+    assert sites.len() == 2
+    assert sites.lookup("d/mcp") == .Some("https://mcp.example.dev")
+    assert docs_page(sites, listing("d/mcp/pkg/bloody/http", "bloody.http", [])) == "https://mcp.example.dev/bloody-http.html"
+    assert docs_page(sites, listing("d/root/pkg/vials_docs", "vials_docs", [])) == "https://example.dev/docs/vials_docs.html"
+    assert docs_page(sites, listing("d/other/pkg/a", "a", [])) == ""
+    let own = listing("d/mcp/pkg/bloody", "bloody", [])
+    own.kind = "blood"
+    assert docs_page(sites, own) == ""
+}

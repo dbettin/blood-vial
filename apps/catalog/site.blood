@@ -107,7 +107,7 @@ priv fn main_html(mut v: web.View<()>, article: str, toc: [vials_docs.text.TocEn
 }
 
 /// A package's Markdown twin: what the page says, for agents.
-priv fn package_markdown(l: listing.Listing, s: listing.Score, body: str) -> str {
+priv fn package_markdown(l: listing.Listing, s: listing.Score, body: str, docs: str) -> str {
     let out = std.bytes.Bytes.new()
     out.push_str("# ${l.name}\n\n")
     if l.about != "" { out.push_str("> ${l.about}\n\n") }
@@ -116,6 +116,7 @@ priv fn package_markdown(l: listing.Listing, s: listing.Score, body: str) -> str
     if l.unaudited { out.push_str("**Careful:** this package is, or builds on, Blood's unaudited cryptography or TLS. Don't use it in production.\n\n") }
     if l.early { out.push_str("**Early:** Blood marks it early, in its package list or the package's own README: the least tested and used.\n\n") }
     if l.kind == "community" { out.push_str(if body.contains(vials_docs.START) { "Community package from GitHub. This site never ran it, and read its API with the compiler's `blood map` for the reference below.\n\n" } else { "Community package from GitHub. This site read its source as text and never compiled or ran it.\n\n" }) }
+    if docs != "" { out.push_str("- Docs: $docs\n") }
     out.push_str("- Source: https://github.com/${l.repo}${if l.path == "" { "" } else { "/tree/${l.rev}/${l.path}" }}\n")
     out.push_str("- Version: ${if l.tag != "" { l.tag.clone() } else if l.older_tag != "" { "commit ${l.rev} (newer than tag ${l.older_tag})" } else { "no tag, commit ${l.rev}" }}\n")
     out.push_str("- License: ${if l.license != "" { l.license.clone() } else { "none detected" }}\n")
@@ -171,6 +172,8 @@ priv fn build(root: str, dist: str, base: str) -> u64 needs { std.sys.Fs, std.sy
     let all: Vec<listing.Listing> = []
     for l in own { all.push(l.clone()) }
     for l in community { all.push(l.clone()) }
+    let sites_txt = std.path.join(root, "data/docs-sites.txt")
+    let sites = docs_sites(if std.sys.Fs.exists(sites_txt)? { std.sys.Fs.read_text(sites_txt)? } else { "" })
 
     let links: Map<str, str> = Map.new()
     // Where each dependency key leads on this site.
@@ -277,6 +280,7 @@ priv fn build(root: str, dist: str, base: str) -> u64 needs { std.sys.Fs, std.sy
         // A community package's generated API reference: the site wrote it, so unlike the README
         // it keeps its HTML.
         let api_md = community_api(root, l)?
+        let docs = docs_page(sites, l)
         let doc = vials_docs.text.Doc { slug: listing.page_path(l), package: if l.kind == "blood" { l.name.clone() } else { "" } }
         if l.kind == "blood" {
             let (_, _, b) = front(std.sys.Fs.read_text(std.path.join(from, "gen/pkg/${l.page}.md"))?)
@@ -314,7 +318,7 @@ priv fn build(root: str, dist: str, base: str) -> u64 needs { std.sys.Fs, std.sy
         }
         let whose = if l.readme_from_root { "The README of the whole repository, " } else { "From " }
         let readme_note = if l.kind == "community" { "<h2 id=\"readme\"><a class=\"anchor\" href=\"#readme\" aria-hidden=\"true\" tabindex=\"-1\">#</a>README</h2>\n<p class=\"from\">$whose<a href=\"https://github.com/${html.escape_text(l.repo)}\" target=\"_blank\" rel=\"noopener\">${html.escape_text(l.repo)}</a> at its default branch. Images and HTML in it are left out.</p>\n" } else { "" }
-        let article = "${package_head(base, l, s, md, pages, has_api)}$readme_note${fix_relative(vials_docs.page(r.html, vials_docs.Options { prefixes: ["${l.name}."], build: "/api/build", assets: "$base/assets/" }), l)}${if has_api { "\n<p class=\"from\">API reference made with <a href=\"$base/document.html\">Vials</a>.</p>" } else { "" }}\n${score_table(base, s)}"
+        let article = "${package_head(base, l, s, md, pages, has_api, docs)}$readme_note${fix_relative(vials_docs.page(r.html, vials_docs.Options { prefixes: ["${l.name}."], build: "/api/build", assets: "$base/assets/" }), l)}${if has_api { "\n<p class=\"from\">API reference made with <a href=\"$base/document.html\">Vials</a>.</p>" } else { "" }}\n${score_table(base, s)}"
         let toc: Vec<vials_docs.text.TocEntry> = []
         for t in r.toc { toc.push(t.clone()) }
         toc.push(vials_docs.text.TocEntry { depth: 2, id: "score", html: "Score" })
@@ -328,7 +332,7 @@ priv fn build(root: str, dist: str, base: str) -> u64 needs { std.sys.Fs, std.sy
             batch = pages_into(dist, base)
             held = 0
         }
-        write(std.path.join(dist, "${listing.page_path(l)}.md"), package_markdown(l, s, body))?
+        write(std.path.join(dist, "${listing.page_path(l)}.md"), package_markdown(l, s, body, docs))?
         cards.push((s.total, l.id.clone(), card(base, l, s), card_row(base, l, s)))
         index.push((l.name.clone(), l.id.clone(), href.clone()))
         push_entry(mut search, first, l.name, if l.kind == "blood" { "First-party" } else { "Community · ${l.repo}" }, href, l.about)
