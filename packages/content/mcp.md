@@ -3,11 +3,12 @@ title: MCP server
 description: An agent connected to this server can find a Blood package, read its page and its source, and look up its API before it adds the package to your project.
 ---
 
-The server and the SDK it's written with are both on GitHub:
+The server and the SDK it's written with are both on GitHub. The SDK also has its own docs site, with guides and its API reference:
 
 <div class="mcp-source">
 <a href="https://github.com/dbettin/blood-vial/tree/main/apps/vials"><b>This server</b><span>dbettin/blood-vial, in apps/vials</span></a>
 <a href="https://github.com/dbettin/bloody-mcp"><b>Bloody MCP</b><span>dbettin/bloody-mcp, the SDK</span></a>
+<a href="https://mcp.blooddocs.dev"><b>Bloody MCP docs</b><span>mcp.blooddocs.dev, guides and API</span></a>
 </div>
 
 Agents that pick a package from memory pick one that's old, renamed or made up. This server gives them every package Vials lists, with the command that adds it, the access it asks for, its score and its source, read from GitHub on Vials' last scan.
