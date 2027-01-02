@@ -67,6 +67,8 @@
 .hero-docs b { color: var(--ink); font-weight: 500; }
 .hero-docs .go { color: var(--red-ink); font-weight: 500; white-space: nowrap; }
 .hero-docs:hover { border-color: var(--ink-3); border-left-color: var(--red); text-decoration: none; }
+/* Three source cards on the MCP page fit one row. blood-docs' site.css has the same rule since its PR #68; drop this once the submodule has it. */
+.mcp-source { grid-template-columns: repeat(auto-fit, minmax(190px, 1fr)); }
 
 .controls { display: grid; gap: 12px; padding: 14px 0; border-bottom: 1px solid var(--line); margin-bottom: 18px; }
 .filter input { width: 100%; padding: 11px 14px; font: 15px var(--sans); color: var(--ink); background: var(--panel); border: 1px solid var(--line); border-radius: var(--radius); }
