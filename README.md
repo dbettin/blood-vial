@@ -11,8 +11,7 @@
 
 <p align="center">
   <a href="https://github.com/dbettin/blood-vial/actions/workflows/ci.yml"><img alt="CI" src="https://github.com/dbettin/blood-vial/actions/workflows/ci.yml/badge.svg"></a>
-  <a href="https://github.com/anomalyco/blood"><img alt="Blood 0.0.29" src="https://img.shields.io/badge/Blood-0.0.29-7f1d1d"></a>
-  <a href="https://vials.blooddocs.dev"><img alt="About 16,000 packages" src="https://img.shields.io/badge/packages-~16%2C000-b91c1c"></a>
+  <a href="https://github.com/anomalyco/blood"><img alt="Blood 0.0.30" src="https://img.shields.io/badge/Blood-0.0.30-7f1d1d"></a>
   <a href="#for-agents"><img alt="MCP 2026-07-28" src="https://img.shields.io/badge/MCP-2026--07--28-b91c1c"></a>
   <a href="LICENSE"><img alt="MIT license" src="https://img.shields.io/badge/license-MIT-444"></a>
 </p>
@@ -26,14 +25,14 @@
 </p>
 
 <p align="center">
-  <a href="https://vials.blooddocs.dev"><img src="docs/assets/home.jpg" width="820" alt="The Vials home page: 16,258 packages, 92 that ship with Blood and the rest from GitHub, with filters and a card for each package showing its score"></a>
+  <a href="https://vials.blooddocs.dev"><img src="docs/assets/home.jpg" width="820" alt="The Blood Vials home page, with filters and a card for each package showing its score"></a>
 </p>
 
 Blood has no central registry. A package is a folder in Blood's own repository or a Git repository on GitHub, and you add it with `blood pkg add`.
 
 Vials finds those packages and gives each one a page. Each page shows the exact command, the permissions the package asks for, its README and its source.
 
-About 16,000 packages are listed. 92 of them ship with Blood 0.0.29, and the rest come from about 4,700 GitHub repositories. An hourly job looks for new ones. Community packages are read as text and never compiled or run.
+Vials lists thousands of community packages from GitHub, plus the packages that ship with Blood. An hourly job looks for new ones. Community packages are read as text and never compiled or run.
 
 Blood's own packages, and community repositories listed in [`packages/data/api-docs.txt`](packages/data/api-docs.txt), also get an API reference under their README. [Vials Docs](https://vials.blooddocs.dev/docs/) writes it. You can run it on your own project for the same pages or a whole docs site.
 
@@ -74,7 +73,7 @@ Every page also has a Markdown copy, such as `/p/csv.md`. [`/llms.txt`](https://
 
 ## Build it
 
-You need Blood 0.0.29 and Clang 16 or later. The page frame, the package list types, the API reference code and the API pages of Blood's own packages come from [blood-docs](https://github.com/dbettin/blood-docs), pinned as the submodule `blood-docs/`, so clone with it:
+You need Blood 0.0.30 and Clang 16 or later. The page frame, the package list types, the API reference code and the API pages of Blood's own packages come from [blood-docs](https://github.com/dbettin/blood-docs), pinned as the submodule `blood-docs/`, so clone with it:
 
 ```sh
 git clone --recurse-submodules https://github.com/dbettin/blood-vial && cd blood-vial
