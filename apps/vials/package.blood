@@ -11,12 +11,12 @@ Package {
         Dep { name: "manual" }
         Dep { name: "source", caps: [.Clock, .Fs, .Net, .Process, .Random, .Scheduler] }
         Dep { name: "http", source: .Blood, caps: [.Clock, .Fs, .Net, .Process, .Random, .Scheduler] }
-        Dep { name: "bloody", source: .Git { url: "https://github.com/dbettin/bloody-mcp.git", rev: "f1c73af1db77cced8bfd706894c9c635de3e73a4", path: "pkg/bloody" }, caps: [.Clock, .Random, .Scheduler] }
+        Dep { name: "bloody", source: .Git { url: "https://github.com/dbettin/bloody-mcp.git", rev: "11990a9396831ec629cc4f782512fc19e2ee2700", path: "pkg/bloody" }, caps: [.Clock, .Random, .Scheduler] }
         Dep { name: "jsonrpc", source: .Blood }
         Dep { name: "ratelimit", source: .Blood }
-        Dep { name: "vials_docs.mcp", source: .Git { url: "https://github.com/dbettin/blood-root.git", rev: "6456a52f83807c2878c294c721443c0a84478de9", path: "pkg/vials_docs/mcp" }, caps: [.Clock, .Fs, .Random, .Scheduler] }
-        Dep { name: "vials_docs.gen", source: .Git { url: "https://github.com/dbettin/blood-root.git", rev: "6456a52f83807c2878c294c721443c0a84478de9", path: "pkg/vials_docs/gen" }, caps: [.Env, .Fs, .Process, .Stdio] }
-        Dep { name: "vials_docs", source: .Git { url: "https://github.com/dbettin/blood-root.git", rev: "6456a52f83807c2878c294c721443c0a84478de9", path: "pkg/vials_docs" }, caps: [] }
-        Dep { name: "bloody.http", source: .Git { url: "https://github.com/dbettin/bloody-mcp.git", rev: "f1c73af1db77cced8bfd706894c9c635de3e73a4", path: "pkg/bloody/http" }, caps: [.Clock, .Fs, .Net, .Process, .Random, .Scheduler] }
+        Dep { name: "vials_docs.mcp", source: .Git { url: "https://github.com/dbettin/blood-root.git", rev: "852fbc999a024c8ca46fcd7d7520db1b841d677e", path: "pkg/vials_docs/mcp" }, caps: [.Clock, .Fs, .Random, .Scheduler] }
+        Dep { name: "vials_docs.gen", source: .Git { url: "https://github.com/dbettin/blood-root.git", rev: "852fbc999a024c8ca46fcd7d7520db1b841d677e", path: "pkg/vials_docs/gen" }, caps: [.Env, .Fs, .Process, .Stdio] }
+        Dep { name: "vials_docs", source: .Git { url: "https://github.com/dbettin/blood-root.git", rev: "852fbc999a024c8ca46fcd7d7520db1b841d677e", path: "pkg/vials_docs" }, caps: [] }
+        Dep { name: "bloody.http", source: .Git { url: "https://github.com/dbettin/bloody-mcp.git", rev: "11990a9396831ec629cc4f782512fc19e2ee2700", path: "pkg/bloody/http" }, caps: [.Clock, .Fs, .Net, .Process, .Random, .Scheduler] }
     ]
 }

@@ -5,11 +5,11 @@ Package {
     name: "catalog"
     src: "."
     deps: [
-        Dep { name: "vials_docs.text", source: .Git { url: "https://github.com/dbettin/blood-root.git", rev: "6456a52f83807c2878c294c721443c0a84478de9", path: "pkg/vials_docs/text" }, caps: [] }
+        Dep { name: "vials_docs.text", source: .Git { url: "https://github.com/dbettin/blood-root.git", rev: "852fbc999a024c8ca46fcd7d7520db1b841d677e", path: "pkg/vials_docs/text" }, caps: [] }
         Dep { name: "listing" }
         Dep { name: "manual" }
-        Dep { name: "vials_docs", source: .Git { url: "https://github.com/dbettin/blood-root.git", rev: "6456a52f83807c2878c294c721443c0a84478de9", path: "pkg/vials_docs" }, caps: [] }
-        Dep { name: "vials_docs.gen", source: .Git { url: "https://github.com/dbettin/blood-root.git", rev: "6456a52f83807c2878c294c721443c0a84478de9", path: "pkg/vials_docs/gen" }, caps: [.Env, .Fs, .Process, .Stdio] }
+        Dep { name: "vials_docs", source: .Git { url: "https://github.com/dbettin/blood-root.git", rev: "852fbc999a024c8ca46fcd7d7520db1b841d677e", path: "pkg/vials_docs" }, caps: [] }
+        Dep { name: "vials_docs.gen", source: .Git { url: "https://github.com/dbettin/blood-root.git", rev: "852fbc999a024c8ca46fcd7d7520db1b841d677e", path: "pkg/vials_docs/gen" }, caps: [.Env, .Fs, .Process, .Stdio] }
         Dep { name: "chrome" }
         Dep { name: "web", source: .Git { url: "https://github.com/anomalyco/blood-web.git", rev: "8c56cafee160479ff97fb72e04dc73f2e72e4ba1", path: "pkg/web" }, caps: [] }
         Dep { name: "web.build", source: .Git { url: "https://github.com/anomalyco/blood-web.git", rev: "8c56cafee160479ff97fb72e04dc73f2e72e4ba1", path: "pkg/web/build" }, caps: [.Fs, .Stdio] }
