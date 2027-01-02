@@ -64,7 +64,7 @@
 
 /* Browse page. */
 /* The same padding as a docs page, so the list starts where an article would. */
-.browse { max-width: 1180px; margin: 0 auto; padding: 44px 56px 80px; }
+.browse { min-width: 0; max-width: 1180px; margin: 0 auto; padding: 44px 56px 80px; }
 .pk-hero { position: relative; margin-bottom: 30px; }
 /* A package page is titled with the package's name, which keeps its case. */
 .pk:not(.home, .prose) .content h1 { text-transform: none; }
@@ -105,7 +105,7 @@
 .count { margin: 0; font-size: 12.5px; color: var(--ink-3); }
 .count.bump #shown { display: inline-block; animation: pop .35s ease-out; color: var(--red-ink); }
 
-.cards { list-style: none; padding: 0; margin: 0; display: grid; grid-template-columns: repeat(auto-fill, minmax(330px, 1fr)); gap: 12px; }
+.cards { list-style: none; padding: 0; margin: 0; display: grid; grid-template-columns: repeat(auto-fill, minmax(min(330px, 100%), 1fr)); gap: 12px; }
 .cards > .card { content-visibility: auto; contain-intrinsic-size: auto 170px; overflow-clip-margin: 36px; }
 .cards > .more { grid-column: 1 / -1; height: 1px; list-style: none; }
 .card a { display: flex; gap: 14px; height: 100%; padding: 15px 16px; border: 1px solid var(--line); border-radius: var(--radius); background: var(--panel); color: var(--ink); transition: border-color .15s, transform .2s cubic-bezier(.3, 1.6, .5, 1), box-shadow .2s; }
