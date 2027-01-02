@@ -20,6 +20,7 @@
 <p align="center">
   <a href="https://vials.blooddocs.dev"><b>Browse packages</b></a> ·
   <a href="https://vials.blooddocs.dev/publish.html"><b>Publish a package</b></a> ·
+  <a href="https://vials.blooddocs.dev/docs/"><b>Vials Docs</b></a> ·
   <a href="#for-agents"><b>For agents</b></a> ·
   <a href="#build-it"><b>Build it</b></a>
 </p>
@@ -31,6 +32,8 @@
 Blood has no central registry. A package is a folder in Blood's own repository or a Git repository on GitHub, and you add it with `blood pkg add`. Vials finds those packages and gives each one a page. Each page shows the exact command, the permissions the package asks for, its README and its source.
 
 About 16,000 packages are listed. 92 of them ship with Blood 0.0.29, and the rest come from about 4,700 GitHub repositories. An hourly job looks for new ones. Community packages are read as text and never compiled or run.
+
+Blood's own packages, and community repositories listed in [`packages/data/api-docs.txt`](packages/data/api-docs.txt), also get an API reference under their README. [Vials Docs](https://vials.blooddocs.dev/docs/) writes it. You can run it on your own project for the same pages or a whole docs site.
 
 ## Scores
 
