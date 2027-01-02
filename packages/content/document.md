@@ -7,7 +7,9 @@ Vials Docs writes the API reference you see on Vials' package pages. It reads a 
 
 ## On Vials
 
-A package gets an API reference here once its repository is listed in [`packages/data/api-docs.txt`](https://github.com/dbettin/blood-vial/blob/main/packages/data/api-docs.txt). Open a pull request that adds a line with your `owner/repo`. The hourly run then rebuilds the reference at the commit it scanned. [Publish a package](publish.html) explains how a repository gets listed in the first place.
+A package gets an API reference here once its repository is listed in [`packages/data/api-docs.txt`](https://github.com/dbettin/blood-vial/blob/main/packages/data/api-docs.txt). Open a pull request that adds a line with your `owner/repo`. The hourly run then rebuilds the reference at the commit it scanned.
+
+[Publish a package](publish.html) explains how a repository gets listed in the first place.
 
 The reference goes under the README on the package's page. Agents connected to [Vials' MCP server](mcp.html) can find its items with `search_api` and read one with `lookup_api`.
 

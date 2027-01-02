@@ -11,7 +11,9 @@ cd mylib
 blood check && blood test
 ```
 
-`package.blood` needs only a `name`. Set `caps` to the access the package needs; for pure code that's `caps: []`. The package's page here shows that list. `blood pkg add` grants none of it until the person adding your package allows it.
+`package.blood` needs only a `name`. Set `caps` to the access the package needs; for pure code that's `caps: []`.
+
+The package's page here shows that list. `blood pkg add` grants none of it until the person adding your package allows it.
 
 ## Push and tag it
 
@@ -30,7 +32,13 @@ If the package lives in a folder of a bigger repository, they add `--path DIR`. 
 
 ## Get listed here
 
-This index looks for repositories in which GitHub's code search finds a `package.blood`. It also picks up any repository with the `blood-lang` topic. Adding that topic is the most reliable way to get listed. A repository linked from [awesome-blood](https://github.com/hashgraph-online/awesome-blood) gets picked up too. Forks and archived repositories are skipped.
+This index picks up a repository when one of these is true:
+
+- GitHub's code search finds a `package.blood` in it.
+- It has the `blood-lang` topic. Adding that topic is the most reliable way to get listed.
+- It's linked from [awesome-blood](https://github.com/hashgraph-online/awesome-blood).
+
+Forks and archived repositories are skipped.
 
 ## Get an API reference
 

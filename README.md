@@ -28,7 +28,9 @@
   <a href="https://vials.blooddocs.dev"><img src="docs/assets/home.jpg" width="820" alt="The Vials home page: 16,258 packages, 92 that ship with Blood and the rest from GitHub, with filters and a card for each package showing its score"></a>
 </p>
 
-Blood has no central registry. A package is a folder in Blood's own repository or a Git repository on GitHub, and you add it with `blood pkg add`. Vials finds those packages and gives each one a page. Each page shows the exact command, the permissions the package asks for, its README and its source.
+Blood has no central registry. A package is a folder in Blood's own repository or a Git repository on GitHub, and you add it with `blood pkg add`.
+
+Vials finds those packages and gives each one a page. Each page shows the exact command, the permissions the package asks for, its README and its source.
 
 About 16,000 packages are listed. 92 of them ship with Blood 0.0.29, and the rest come from about 4,700 GitHub repositories. An hourly job looks for new ones. Community packages are read as text and never compiled or run.
 

@@ -149,6 +149,8 @@ show me the command that adds it, and read its main source file.
 
 `get_package`, `list_source` and `read_source` take a package's name, such as `csv`, or its id from `search_packages`. Every package page names its id under For agents.
 
-The API tools cover community packages whose repositories are listed for an API reference. [Publish a package](publish.md#get-an-api-reference) says how to get a repository listed. For Blood's own packages, such as `csv`, `get_package` returns the whole API reference with the page. For std, use the [Blood docs server](https://blooddocs.dev/mcp.html), whose `lookup_std` covers it.
+The API tools cover community packages whose repositories are listed for an API reference. [Publish a package](publish.md#get-an-api-reference) says how to get a repository listed.
+
+For Blood's own packages, such as `csv`, `get_package` returns the whole API reference with the page. For std, use the [Blood docs server](https://blooddocs.dev/mcp.html), whose `lookup_std` covers it.
 
 Community packages are strangers' code. Vials read them as text and never ran them, so have your agent read what a package asks for before it adds one.
