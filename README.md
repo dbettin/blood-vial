@@ -25,7 +25,7 @@
 </p>
 
 <p align="center">
-  <a href="https://vials.blooddocs.dev"><img src="docs/assets/home.jpg" width="820" alt="The Vials home page: 16,258 packages, 92 that ship with Blood and the rest from GitHub, with filters and a card for each package showing its score"></a>
+  <a href="https://vials.blooddocs.dev"><img src="docs/assets/home.jpg" width="820" alt="The Blood Vials home page, with filters and a card for each package showing its score"></a>
 </p>
 
 Blood has no central registry. A package is a folder in Blood's own repository or a Git repository on GitHub, and you add it with `blood pkg add`.
