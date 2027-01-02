@@ -113,6 +113,7 @@ pub fn shell(s: Shell, f: Files, logo: str, around: Around, body: (mut web.View<
         url: if s.path == "" { "" } else { "$PUBLIC${s.path}" }
         site_name: "Blood Vials"
         brand: "Vials"
+        suite: "vials"
         foot_name: "Blood Vials"
         tagline: "the Blood package browser"
         mark: VIAL
