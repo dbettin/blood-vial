@@ -14,9 +14,9 @@ Package {
         Dep { name: "bloody", source: .Git { url: "https://github.com/dbettin/bloody-mcp.git", rev: "11990a9396831ec629cc4f782512fc19e2ee2700", path: "pkg/bloody" }, caps: [.Clock, .Random, .Scheduler] }
         Dep { name: "jsonrpc", source: .Blood }
         Dep { name: "ratelimit", source: .Blood }
-        Dep { name: "vials_docs.mcp", source: .Git { url: "https://github.com/dbettin/blood-root.git", rev: "852fbc999a024c8ca46fcd7d7520db1b841d677e", path: "pkg/vials_docs/mcp" }, caps: [.Clock, .Fs, .Random, .Scheduler] }
-        Dep { name: "vials_docs.gen", source: .Git { url: "https://github.com/dbettin/blood-root.git", rev: "852fbc999a024c8ca46fcd7d7520db1b841d677e", path: "pkg/vials_docs/gen" }, caps: [.Env, .Fs, .Process, .Stdio] }
-        Dep { name: "vials_docs", source: .Git { url: "https://github.com/dbettin/blood-root.git", rev: "852fbc999a024c8ca46fcd7d7520db1b841d677e", path: "pkg/vials_docs" }, caps: [] }
+        Dep { name: "vials_docs.mcp", source: .Git { url: "https://github.com/dbettin/blood-root.git", rev: "2511262259d71b6ffadfc1a9582a736e2a45b3d0", path: "pkg/vials_docs/mcp" }, caps: [.Clock, .Fs, .Random, .Scheduler] }
+        Dep { name: "vials_docs.gen", source: .Git { url: "https://github.com/dbettin/blood-root.git", rev: "2511262259d71b6ffadfc1a9582a736e2a45b3d0", path: "pkg/vials_docs/gen" }, caps: [.Env, .Fs, .Process, .Stdio] }
+        Dep { name: "vials_docs", source: .Git { url: "https://github.com/dbettin/blood-root.git", rev: "2511262259d71b6ffadfc1a9582a736e2a45b3d0", path: "pkg/vials_docs" }, caps: [] }
         Dep { name: "bloody.http", source: .Git { url: "https://github.com/dbettin/bloody-mcp.git", rev: "11990a9396831ec629cc4f782512fc19e2ee2700", path: "pkg/bloody/http" }, caps: [.Clock, .Fs, .Net, .Process, .Random, .Scheduler] }
     ]
 }
