@@ -105,13 +105,18 @@ priv fn first_line(s: str) -> str {
 }
 
 /// Writes data/blood.json under `root` from the checkout `repo`; returns the summary line.
-pub fn gen_blood(root: str, repo: str) -> str needs { std.sys.Fs, std.sys.Process, std.sys.Clock } fails { std.sys.IoError, std.Malformed, std.json.Bad, Error } {
+pub fn gen_blood(root: str, repo: str) -> str needs { std.sys.Fs, std.sys.Process, std.sys.Clock, std.sys.Stdio } fails { std.sys.IoError, std.Malformed, std.json.Bad, Error } {
     let readme = std.sys.Fs.read_text(std.path.join(repo, "pkg/README.md"))?
     let abouts = read_abouts(readme)
     let unaudited = read_unaudited(readme)
     let rev = first_line(run_cmd("git", ["rev-parse", "HEAD"], repo)?)
     let date = first_line(run_cmd("git", ["log", "-1", "--format=%cI"], repo)?)
     let tag = "v${listing.BLOOD_VERSION}"
+    // Every one of Blood's packages counts Blood's stars, as a community package counts its
+    // repository's. Without them they would all lose the score's biggest part, so fail instead.
+    let facts = repo_facts([BLOOD_REPO])?
+    if facts.is_empty() || facts[0].skip { fail Error { message: "GitHub gave no stars for $BLOOD_REPO; is gh signed in?" } }
+    let stars = facts[0].stars
 
     let tops = std.sys.Fs.list(std.path.join(repo, "pkg"))?
     tops.sort_by({ a, b => a.name.cmp(b.name) })
@@ -161,6 +166,7 @@ pub fn gen_blood(root: str, repo: str) -> str needs { std.sys.Fs, std.sys.Proces
             install: "blood pkg add ${top.name}",
             license: "MIT",
             updated: date.clone(),
+            stars,
             members,
             page: "pkg-${e.name}",
             items: s.items,

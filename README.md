@@ -38,16 +38,17 @@ Blood's own packages, and community repositories listed in [`packages/data/api-d
 
 ## Scores
 
-Each package gets a score from 0 to 100, made of seven checks you can repeat by reading its files. The scorer never compiles a package, so a high score doesn't mean it builds with the current Blood.
+Each package gets a score from 0 to 100, made of eight checks you can repeat. GitHub stars weigh the most, at 40 points; the other seven checks read the package's files. The scorer never compiles a package, so a high score doesn't mean it builds with the current Blood.
 
 | Check | Points | Full marks for |
 | --- | --- | --- |
-| README | 15 | A README of 50 words or more |
-| Doc comments | 30 | A `///` comment on every public item |
-| Tests | 20 | One `test` block for every ten public items |
-| Example | 10 | An `examples` folder, or a `blood` code block in the README |
-| Release tag | 10 | A version tag such as `v0.1.0` |
-| License | 10 | A license GitHub recognises |
+| GitHub stars | 40 | 500 or more stars on the package's repository |
+| README | 10 | A README of 50 words or more |
+| Doc comments | 20 | A `///` comment on every public item |
+| Tests | 10 | One `test` block for every ten public items |
+| Example | 5 | An `examples` folder, or a `blood` code block in the README |
+| Release tag | 5 | A version tag such as `v0.1.0` |
+| License | 5 | A license GitHub recognises |
 | Recent | 5 | A commit in the last 180 days |
 
 Every package page lists its score line by line. [How scores work](https://vials.blooddocs.dev/scoring.html) gives the exact rule, and `listing.score` is the code. Visitors can also rate a package from one to five stars, but ratings never change the score.

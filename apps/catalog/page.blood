@@ -138,7 +138,7 @@ pub fn shell(s: Shell, f: Files, logo: str, around: Around, body: (mut web.View<
     chrome.frame_with(frame, a, logo, { v => side_nav(mut v, s, around) }, body)
 }
 
-/// The seven checks of the score as one bar of 100 points, each part as wide as the points it
+/// The eight checks of the score as one bar of 100 points, each part as wide as the points it
 /// can earn. Read from `listing.score`, so the picture follows the real weights.
 pub fn score_parts() -> str {
     let s = listing.score(listing.Listing { id: "", kind: "community", name: "", repo: "" }, 0)
@@ -361,7 +361,7 @@ pub fn package_head(base: str, l: listing.Listing, s: listing.Score, md: str, pa
     // Score and ratings side by side.
     out.push_str("<section class=\"pk-grades\"><div class=\"grade\"><div class=\"grade-title\">Score</div>")
     out.push_str(ring(s.total, true))
-    out.push_str("<p class=\"grade-note\">Worked out from the source. <a href=\"#score\">See each line</a> or <a href=\"$base/scoring.html\">how it works</a>.</p></div>")
+    out.push_str("<p class=\"grade-note\">Worked out from GitHub stars and the source. <a href=\"#score\">See each line</a> or <a href=\"$base/scoring.html\">how it works</a>.</p></div>")
     out.push_str("<div class=\"grade rating\" data-rate=\"")
     html.escape_text_into(l.id, mut out)
     out.push_str(r##""><div class="grade-title">Your rating</div><div class="stars" role="group" aria-label="Rate this package">"##)
@@ -404,7 +404,7 @@ priv fn updated_fact(l: listing.Listing) -> str {
 /// The score's lines as a table, for the end of a package page.
 pub fn score_table(base: str, s: listing.Score) -> str {
     let out = std.bytes.Bytes.new()
-    out.push_str("<h2 id=\"score\"><a class=\"anchor\" href=\"#score\" aria-hidden=\"true\" tabindex=\"-1\">#</a>Score: ${s.total} of 100</h2>\n<p>Every package gets the same checks, read from its source at the commit above. <a href=\"$base/scoring.html\">How scores work</a>.</p>\n<div class=\"table-wrap\"><table class=\"score-lines\"><thead><tr><th>Check</th><th>Points</th><th>What was found</th></tr></thead><tbody>")
+    out.push_str("<h2 id=\"score\"><a class=\"anchor\" href=\"#score\" aria-hidden=\"true\" tabindex=\"-1\">#</a>Score: ${s.total} of 100</h2>\n<p>Every package gets the same checks: its repository's GitHub stars, and its source at the commit above. <a href=\"$base/scoring.html\">How scores work</a>.</p>\n<div class=\"table-wrap\"><table class=\"score-lines\"><thead><tr><th>Check</th><th>Points</th><th>What was found</th></tr></thead><tbody>")
     for p in s.parts {
         out.push_str("<tr><td>${html.escape_text(p.label)}</td><td class=\"pts\"><span class=\"bar\" style=\"--w:${p.got * 100 / p.max}\"></span>${p.got}/${p.max}</td><td>${html.escape_text(p.detail)}</td></tr>")
     }

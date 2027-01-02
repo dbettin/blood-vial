@@ -70,4 +70,4 @@ Your package itself gets `.Clock`, `.Random` and `.Scheduler`, which compile but
 
 ## Raise your score
 
-Points come from a README, doc comments on public items, tests, an example, a release tag, a license and a recent commit. [How scores work](scoring) has the exact rule for each.
+The biggest part, 40 of 100 points, comes from your repository's GitHub stars. The rest comes from a README, doc comments on public items, tests, an example, a release tag, a license and a recent commit. [How scores work](scoring) has the exact rule for each.
