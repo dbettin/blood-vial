@@ -11,7 +11,7 @@
 
 <p align="center">
   <a href="https://github.com/dbettin/blood-vial/actions/workflows/ci.yml"><img alt="CI" src="https://github.com/dbettin/blood-vial/actions/workflows/ci.yml/badge.svg"></a>
-  <a href="https://github.com/anomalyco/blood"><img alt="Blood 0.0.29" src="https://img.shields.io/badge/Blood-0.0.29-7f1d1d"></a>
+  <a href="https://github.com/anomalyco/blood"><img alt="Blood 0.0.30" src="https://img.shields.io/badge/Blood-0.0.30-7f1d1d"></a>
   <a href="#for-agents"><img alt="MCP 2026-07-28" src="https://img.shields.io/badge/MCP-2026--07--28-b91c1c"></a>
   <a href="LICENSE"><img alt="MIT license" src="https://img.shields.io/badge/license-MIT-444"></a>
 </p>
@@ -70,7 +70,7 @@ Every page also has a Markdown copy, such as `/p/csv.md`. [`/llms.txt`](https://
 
 ## Build it
 
-You need Blood 0.0.29 and Clang 16 or later. The page frame, the package list types, the API reference code and the API pages of Blood's own packages come from [blood-docs](https://github.com/dbettin/blood-docs), pinned as the submodule `blood-docs/`, so clone with it:
+You need Blood 0.0.30 and Clang 16 or later. The page frame, the package list types, the API reference code and the API pages of Blood's own packages come from [blood-docs](https://github.com/dbettin/blood-docs), pinned as the submodule `blood-docs/`, so clone with it:
 
 ```sh
 git clone --recurse-submodules https://github.com/dbettin/blood-vial && cd blood-vial
