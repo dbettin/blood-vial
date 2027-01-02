@@ -164,8 +164,8 @@ Lock {
       name: "vials_docs"
       url: "https://github.com/dbettin/blood-root.git"
       version: "0.1.0"
-      commit: "852fbc999a024c8ca46fcd7d7520db1b841d677e"
-      hash: "blake3:0197868719a789766abecd6242d765b787b0f6a05131086f7b019779af6e623e"
+      commit: "2511262259d71b6ffadfc1a9582a736e2a45b3d0"
+      hash: "blake3:3c917c8ce9190dc348d426c022866b016b346f6854a7ae9da0fe26a5651f598c"
       path: "pkg/vials_docs"
       deps: ["html", "vials_docs.text"]
     }
@@ -173,8 +173,8 @@ Lock {
       name: "vials_docs.gen"
       url: "https://github.com/dbettin/blood-root.git"
       version: "0.1.0"
-      commit: "852fbc999a024c8ca46fcd7d7520db1b841d677e"
-      hash: "blake3:25e0c51f90f2ee3b6caec4581cce15906f81b5c1980795ae680c87817ceacb83"
+      commit: "2511262259d71b6ffadfc1a9582a736e2a45b3d0"
+      hash: "blake3:5071b439b7c3879eac3c4e7251e9f8267d48499f565719fdafaf2bbb7b599a11"
       path: "pkg/vials_docs/gen"
       deps: ["html", "vials_docs", "vials_docs.text"]
       caps: [.Env, .Fs, .Process, .Stdio]
@@ -183,7 +183,7 @@ Lock {
       name: "vials_docs.mcp"
       url: "https://github.com/dbettin/blood-root.git"
       version: "0.1.0"
-      commit: "852fbc999a024c8ca46fcd7d7520db1b841d677e"
+      commit: "2511262259d71b6ffadfc1a9582a736e2a45b3d0"
       hash: "blake3:f983da3c16b758aaffb5be2f150504e22e3a33e550b07670a5cb90d2a2c6c0af"
       path: "pkg/vials_docs/mcp"
       deps: ["bloody", "jsonrpc", "vials_docs"]
@@ -193,8 +193,8 @@ Lock {
       name: "vials_docs.text"
       url: "https://github.com/dbettin/blood-root.git"
       version: "0.1.0"
-      commit: "852fbc999a024c8ca46fcd7d7520db1b841d677e"
-      hash: "blake3:5d63be2dd48bb82c6394c2baf8e541e6f199dde2f994619b30456366a721bef4"
+      commit: "2511262259d71b6ffadfc1a9582a736e2a45b3d0"
+      hash: "blake3:ee571dc95f585629c2ea1deb1a0985a771f552f8a2ad8bed4af04d3f6289fc54"
       path: "pkg/vials_docs/text"
       deps: ["html", "md", "syntax"]
     }
