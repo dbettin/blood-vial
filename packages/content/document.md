@@ -29,6 +29,8 @@ It writes `../mylib/docs/api/`. Open `index.html` there to see the pages as they
 
 `vials-docs` can also build a whole site: your README as the home page, your guides in the menu, and the API pages with search. `vials-docs serve` hosts it with an MCP server at `/docs/mcp`. [mcp.blooddocs.dev](https://mcp.blooddocs.dev) is one such site.
 
+Once your site is live, add a line with your `owner/repo` and its address to [`packages/data/docs-sites.txt`](https://github.com/dbettin/blood-vial/blob/main/packages/data/docs-sites.txt). Each of your package pages here then gets a Docs site button that opens the package's page on your site.
+
 Every page it writes ends with a Made with Vials badge. `--no-badge` leaves it out.
 
 The [Vials Docs guide](https://vials.blooddocs.dev/docs/) lists every flag, with the guides, the MCP server and the badge.

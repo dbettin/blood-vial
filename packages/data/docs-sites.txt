@@ -1,0 +1,5 @@
+# Community repositories with a docs site made with Vials Docs, one `owner/repo URL` per line.
+# Each of their package pages here links to the package's page on that site, so the site needs a
+# page for every package in the repository. To add yours, open a pull request with a line here.
+dbettin/bloody-mcp https://mcp.blooddocs.dev
+dbettin/blood-root https://vials.blooddocs.dev/docs
